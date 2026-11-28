@@ -2,7 +2,7 @@
  * The team page's tabs. The ID is the tab query parameter (/team/6?tab=player-stats); the overview is the page without
  * one.
  */
-export type TeamTabId = "overview" | "standings" | "player-stats" | "team-stats" | "games";
+export type TeamTabId = "overview" | "trends" | "standings" | "player-stats" | "team-stats" | "games";
 
 export interface TeamTab {
   id: TeamTabId;
@@ -17,6 +17,7 @@ export class TeamTabs {
     {id: "team-stats", label: "Team Stats"},
     {id: "player-stats", label: "Player Stats"},
     {id: "games", label: "Games"},
+    {id: "trends", label: "Trends"},
     {id: "standings", label: "Standings"}
   ];
 

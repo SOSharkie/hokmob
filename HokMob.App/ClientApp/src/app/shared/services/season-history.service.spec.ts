@@ -218,6 +218,31 @@ describe('SeasonHistoryService', () => {
     expect(console.error).toHaveBeenCalled();
   });
 
+  it('should give the file as it is, from the same request as the rating', async () => {
+    const file = service.getSeasonFile(20252026, 2);
+    const ratedSeason = service.getSeasonHistory(20252026, 2);
+    httpMock.expectOne(historyUrl).flush(mockSeasonHistory());
+    const history = await file;
+    expect(history.games.id.length).toBe(7);
+    expect(history.skaters.player.length).toBe(252);
+    expect((await ratedSeason).ratedGames.length).toBe(267);
+
+    expect(await service.getSeasonFile(20252026, 2)).toBe(history);
+    httpMock.expectNone(historyUrl);
+  });
+
+  it('should reject the file on an HTTP error, and ask again on the next call', async () => {
+    const failed = service.getSeasonFile(20252026);
+    const rejection = expectAsync(failed).toBeRejected();
+    httpMock.expectOne(historyUrl).flush('Not found', {status: 404, statusText: 'Not Found'});
+    await rejection;
+    expect(console.error).toHaveBeenCalledTimes(1);
+
+    const retried = service.getSeasonFile(20252026);
+    httpMock.expectOne(historyUrl).flush(mockSeasonHistory());
+    expect((await retried).season).toBe(20252026);
+  });
+
   describe('getPositionGroup', () => {
     it('should group centers and wingers as forwards', () => {
       expect(['C', 'L', 'R'].map(SeasonHistoryService.getPositionGroup)).toEqual(['F', 'F', 'F']);

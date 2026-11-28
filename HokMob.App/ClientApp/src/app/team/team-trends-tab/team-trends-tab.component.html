@@ -1,0 +1,34 @@
+<div class="team-trends">
+  <div class="trends-heading">
+    @if (rangeLabel) {
+      <span class="trends-range">Last two weeks, {{rangeLabel}}</span>
+    } @else if (isLoading) {
+      <span class="skeleton-block range-placeholder"></span>
+    }
+    <a class="all-trends-link" [routerLink]="['/trends']">
+      <span>All trends</span>
+      <mat-icon svgIcon="lucide:chevron-right" aria-hidden="true"></mat-icon>
+    </a>
+  </div>
+
+  @if (hasError) {
+    <div class="trends-message">The trends couldn't be loaded</div>
+  } @else if (isLoading) {
+    <ol class="trend-list">
+      @for (placeholder of placeholders; track placeholder) {
+        <li><app-trend-card [loading]="true" [showSubject]="false"></app-trend-card></li>
+      }
+    </ol>
+  } @else if (teamTrends?.trends.length) {
+    <ol class="trend-list">
+      @for (trend of teamTrends.trends; track trackTrend($index, trend); let index = $index) {
+        <li>
+          <app-trend-card [trend]="trend" [rank]="index + 1" [season]="season" [linked]="false"
+                          [showSubject]="false"></app-trend-card>
+        </li>
+      }
+    </ol>
+  } @else {
+    <div class="trends-message">{{emptyMessage}}</div>
+  }
+</div>

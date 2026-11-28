@@ -153,6 +153,13 @@
     }
   }
 
+  // The trends tab while its code loads, about a row of its cards
+  .trends-tab-placeholder {
+    height: 200px;
+    margin-top: 32px;
+    border-radius: 25px;
+  }
+
   .team-tab-message {
     padding: $spacing-huge $spacing-xx-large;
     text-align: center;

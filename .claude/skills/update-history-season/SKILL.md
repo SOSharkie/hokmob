@@ -76,7 +76,9 @@ project's own Node, whose gzip size differs from a newer system Node's (119 KB a
 the docs have always used the build's. Keep the docs' CRLF line endings (the repo uses `core.autocrlf=true`).
 
 Nothing else needs to change: no spec reads the season files, and the page picks up the new `throughDate` and games
-on its own, including the leaderboard's minimum games, which scales with the games played so far.
+on its own, including the leaderboard's minimum games, which scales with the games played so far. The trends page
+(`/trends`) works out its trends from the same file, so its two weeks move to the new `throughDate` too: rebuilding
+the file is how the trends update.
 
 ## 5. Rebuild the EDGE season file
 

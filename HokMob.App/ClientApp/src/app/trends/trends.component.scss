@@ -1,0 +1,125 @@
+@use "variables" as *;
+
+.trends-page {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: $spacing-page-gap;
+  color: white;
+}
+
+.trends-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: $spacing-large $spacing-xx-large;
+  margin-bottom: $spacing-xx-large;
+
+  .trends-heading {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-small;
+    min-width: 0;
+  }
+
+  .trends-title {
+    margin: 0;
+    color: $green-01;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .trends-subtitle {
+    margin: 0;
+    color: $gray-04;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .subtitle-placeholder {
+    display: block;
+    width: 360px;
+    height: 18px;
+    margin-top: $spacing-x-small;
+    border-radius: 6px;
+  }
+
+  .through-label {
+    flex: none;
+    padding: $spacing-small $spacing-large;
+    border: 1px solid $gray-01;
+    border-radius: 999px;
+    color: $gray-04;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+.trends-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-card-gap $spacing-xx-large;
+  align-items: start;
+}
+
+.column-title {
+  display: flex;
+  align-items: center;
+  gap: $spacing-medium;
+  margin: 0 0 $spacing-large $spacing-small;
+  color: white;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    color: $gray-03;
+  }
+}
+
+.trend-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-card-gap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  app-trend-card {
+    display: block;
+  }
+}
+
+.trends-note {
+  margin: $spacing-huge 0 0;
+  color: $gray-03;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.trends-message {
+  margin: $spacing-huge;
+  color: $gray-03;
+  text-align: center;
+}
+
+// The page isn't built for phones, but the columns stack rather than squeeze
+@media only screen and (max-width: $tiny-display-breakpoint) {
+  .trends-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trends-header {
+    flex-direction: column;
+    align-items: flex-start;
+
+    .subtitle-placeholder {
+      width: 240px;
+    }
+  }
+}

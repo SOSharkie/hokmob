@@ -1,4 +1,4 @@
-import {Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, Type} from '@angular/core';
 import {ActivatedRoute, ParamMap, Params} from "@angular/router";
 import {Location} from "@angular/common";
 import {RouterExtensionService} from "@shared/services/router-extension.service";
@@ -60,6 +60,15 @@ export class TeamComponent implements OnInit, OnDestroy {
   private tabList: ElementRef<HTMLElement>;
 
   public selectedTab: TeamTabId = TeamTabs.defaultTab;
+
+  /**
+   * The trends tab's component, imported when the tab is first opened, so it and the trends code stay out of the main
+   * bundle (see TeamTrendsTabComponent).
+   */
+  public trendsTabComponent: Type<unknown>;
+
+  /** Whether the trends tab's code couldn't be loaded. */
+  public trendsTabFailed: boolean = false;
 
   /** The standings tab's type, from the standingsType query parameter. */
   public standingsType: NhlStandingsTypeEnum = TeamStandingsComponent.defaultStandingsType;
@@ -162,6 +171,7 @@ export class TeamComponent implements OnInit, OnDestroy {
     });
     this.route.queryParamMap.subscribe((params: ParamMap) => {
       this.selectedTab = TeamTabs.fromQueryParam(params.get("tab"));
+      this.loadTrendsTab();
       this.standingsType = StandingsTypeUtils.fromQueryParam(params.get("standingsType"))
           ?? TeamStandingsComponent.defaultStandingsType;
       // After the tab bar renders: a link to the last tabs opens with the selected one off screen on a phone
@@ -181,7 +191,25 @@ export class TeamComponent implements OnInit, OnDestroy {
       return;
     }
     this.selectedTab = tab;
+    this.loadTrendsTab();
     this.saveTabToUrl();
+  }
+
+  /**
+   * Imports the trends tab's component the first time the tab is shown.
+   */
+  private loadTrendsTab(): void {
+    if (this.selectedTab !== "trends" || this.trendsTabComponent) {
+      return;
+    }
+    this.trendsTabFailed = false;
+    // From the trends page's lazy chunk, which has the trends code (see TrendsModule)
+    import("@app/trends/trends.module").then(module => {
+      this.trendsTabComponent = module.TeamTrendsTabComponent;
+    }).catch(error => {
+      console.error(error);
+      this.trendsTabFailed = true;
+    });
   }
 
   /**

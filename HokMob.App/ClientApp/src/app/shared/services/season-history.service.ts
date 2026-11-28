@@ -44,10 +44,40 @@ export class SeasonHistoryService {
 
   private readonly historyUrl = "assets/history/";
 
-  /** Each season's request and rating, shared by every caller for the rest of the session. */
+  /** Each season's file, shared by every caller for the rest of the session. */
+  private readonly seasonFiles = new Map<string, Promise<SeasonHistory>>();
+
+  /** Each season's rating, shared by every caller for the rest of the session. */
   private readonly ratedSeasons = new Map<string, Promise<RatedSeason>>();
 
   constructor(private http: HttpClient) { }
+
+  /**
+   * Gets a season's file as it is, unrated, for the trends page, which reads stats the ratings leave out (shots,
+   * power play goals, the teams' Corsi). It's loaded once and kept for the session, and getSeasonHistory rates the
+   * same copy; a failed load isn't kept, so the next call tries again.
+   *
+   * @param season - The season ID, like 20252026.
+   * @param gameType - 2 for the regular season (the default), 3 for the playoffs.
+   */
+  public getSeasonFile(season: number, gameType: number = NhlGameTypeEnum.REGULAR_SEASON): Promise<SeasonHistory> {
+    const key = season + "-" + gameType;
+    let seasonFile = this.seasonFiles.get(key);
+    if (!seasonFile) {
+      seasonFile = new Promise((resolve, reject) => {
+        return this.http.get<SeasonHistory>(this.historyUrl + key + ".json").subscribe({
+          next: (history) => resolve(history),
+          error: (error) => {
+            console.error(error);
+            reject(error);
+          }
+        });
+      });
+      this.seasonFiles.set(key, seasonFile);
+      seasonFile.catch(() => this.seasonFiles.delete(key));
+    }
+    return seasonFile;
+  }
 
   /**
    * Gets a season's every game rating. The file is loaded and rated once, and kept for the session; a failed load
@@ -60,21 +90,14 @@ export class SeasonHistoryService {
     const key = season + "-" + gameType;
     let ratedSeason = this.ratedSeasons.get(key);
     if (!ratedSeason) {
-      ratedSeason = new Promise((resolve, reject) => {
-        return this.http.get<SeasonHistory>(this.historyUrl + key + ".json").subscribe({
-          next: (history) => {
-            try {
-              resolve(SeasonHistoryService.rateSeason(history));
-            } catch (error) {
-              console.error(error);
-              reject(error);
-            }
-          },
-          error: (error) => {
-            console.error(error);
-            reject(error);
-          }
-        });
+      // getSeasonFile logs a failed load
+      ratedSeason = this.getSeasonFile(season, gameType).then(history => {
+        try {
+          return SeasonHistoryService.rateSeason(history);
+        } catch (error) {
+          console.error(error);
+          throw error;
+        }
       });
       this.ratedSeasons.set(key, ratedSeason);
       ratedSeason.catch(() => this.ratedSeasons.delete(key));

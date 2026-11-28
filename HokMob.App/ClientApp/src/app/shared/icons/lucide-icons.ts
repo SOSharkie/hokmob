@@ -55,12 +55,18 @@ export const LUCIDE_ICONS: Record<string, string> = {
     '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>'),
   "info": lucideSvg(
     '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
+  "move-right": lucideSvg(
+    '<path d="M18 8L22 12L18 16"/><path d="M2 12H22"/>'),
   "newspaper": lucideSvg(
     '<path d="M15 18h-5"/><path d="M18 14h-8"/>' +
     '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/>' +
     '<rect width="8" height="4" x="10" y="6" rx="1"/>'),
   "search": lucideSvg(
     '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>'),
+  "trending-down": lucideSvg(
+    '<path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/>'),
+  "trending-up": lucideSvg(
+    '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>'),
   "shield": lucideSvg(
     '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 ' +
     '6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'),

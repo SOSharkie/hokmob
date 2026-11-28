@@ -80,7 +80,9 @@ A request to one of them is a regression.
   (the leaderboards, and each category's top 25 table at `/stats/{category}`),
   `draft`, `ratings` (the HokMob rating explorer, which a game's player dialog can open on a player's stat line),
   `players` (a season's rating leaders, best games and rating distribution, rated in the browser from a preloaded
-  file; formerly `history`), `header`,
+  file; formerly `history`), `trends` (the five most interesting team and player trends of the season's last two weeks,
+  from the same file, by `SeasonTrendsUtils`, and each team's three on its team page's trends tab; see "Trends page" in
+  `docs/nhl-api.md`), `header`,
   `footer`, `about`.
 - Path aliases: `@shared/*`, `@app/*`, `@home/*`, `@header/*`.
 

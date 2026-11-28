@@ -17,6 +17,7 @@ export class NavigationMenuComponent {
     {name: "Standings", iconName: "list-ordered", route: "/standings"},
     {name: "Stats", iconName: "chart-no-axes-column", route: "/stats"},
     {name: "Players", iconName: "users", route: "/players"},
+    {name: "Trends", iconName: "trending-up", route: "/trends"},
     {name: "Draft", iconName: "clipboard-list", route: "/draft"},
     {name: "News", iconName: "newspaper", url: "https://www.reddit.com/r/hockey/"},
     {name: "Teams", iconName: "shield", route: "/teams"}

@@ -1,0 +1,75 @@
+@use "variables" as *;
+@use "interaction" as *;
+
+.team-trends {
+  color: white;
+}
+
+.trends-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-large;
+  margin: 0 $spacing-small $spacing-large;
+
+  .trends-range {
+    color: $gray-04;
+    font-size: 14px;
+  }
+
+  .range-placeholder {
+    display: block;
+    width: 260px;
+    height: 16px;
+    border-radius: 6px;
+  }
+
+  // A pill with a chevron, like the home page's links to other pages, which fills on hover
+  .all-trends-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: $spacing-x-small;
+    padding: $spacing-small $spacing-medium $spacing-small $spacing-large;
+    border: 1px solid $gray-01;
+    border-radius: 999px;
+    color: $green-01;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    @include pressable(background-color, border-color);
+    @include focus-ring;
+
+    @include hover {
+      border-color: $gray-02;
+      background-color: $black-03;
+    }
+
+    &:active {
+      background-color: $press-highlight;
+    }
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
+// Stacked, so each headline has the page's width for one line (three across left it about 230px)
+.trend-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-card-gap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trends-message {
+  padding: $spacing-huge;
+  border-radius: 25px;
+  background-color: $black-02;
+  color: $gray-03;
+  text-align: center;
+}

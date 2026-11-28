@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import {ScoreGame, ScoreResponse} from "@shared/models/nhl-web-api/score.model";
 import {StandingsResponse, StandingsTeam} from "@shared/models/nhl-web-api/standings.model";
 import {
@@ -701,6 +702,40 @@ export function mockSeasonHistory(): SeasonHistory {
 /** The 7 game fixture as a season in progress, through its last game. */
 export function derivedSeasonHistoryInProgress(): SeasonHistory {
   return {...mockSeasonHistory(), throughDate: '2026-04-14'};
+}
+
+/**
+ * The 7 game fixture with one of its games played again `times` more times, a day apart from the day after the
+ * fixture's last game (2026-04-15), with the same stat lines, so its winner has a winning streak, its loser a losing
+ * one, and its scorers point streaks, for the trends page. The copies get game IDs from 2025021300 up, after the
+ * fixture's. A game that isn't in the fixture gives the fixture unchanged.
+ *
+ * @param gameId - The game to play again, like 2025021292 (NJD 0 @ BOS 4, Jeremy Swayman's shutout).
+ * @param times - How many more times.
+ */
+export function derivedSeasonHistoryWithRepeatedGame(gameId: number, times: number): SeasonHistory {
+  const history = mockSeasonHistory();
+  const games = history.games;
+  const gameIndex = games.id.indexOf(gameId);
+  if (gameIndex < 0) {
+    return history;
+  }
+  const tables = [history.skaters, history.goalies] as unknown as Record<string, number[]>[];
+  const rowsByTable = tables.map(table => table['game'].map((game, row) => game === gameIndex ? row : -1)
+      .filter(row => row >= 0));
+  for (let copy = 0; copy < times; copy++) {
+    const newIndex = games.id.length;
+    games.id.push(2025021300 + copy);
+    games.date.push(dayjs('2026-04-15').add(copy, 'day').format('YYYY-MM-DD'));
+    games.homeTeamId.push(games.homeTeamId[gameIndex]);
+    games.awayTeamId.push(games.awayTeamId[gameIndex]);
+    games.homeScore.push(games.homeScore[gameIndex]);
+    games.awayScore.push(games.awayScore[gameIndex]);
+    tables.forEach((table, tableIndex) => rowsByTable[tableIndex].forEach(row => {
+      Object.keys(table).forEach(field => table[field].push(field === 'game' ? newIndex : table[field][row]));
+    }));
+  }
+  return history;
 }
 
 /** Teams with captured club-schedule-season responses: the teams of the future game 2026020056 (UTA @ BOS). */
