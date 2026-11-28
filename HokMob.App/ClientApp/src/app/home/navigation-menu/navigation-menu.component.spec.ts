@@ -46,6 +46,13 @@ describe('NavigationMenuComponent', () => {
     expect(menuLinks().get('Players').getAttribute('href')).toBe('/players');
   });
 
+  it('should show a Trends menu item under Players that links to the trends page', () => {
+    const names = Array.from(menuLinks().keys());
+
+    expect(names.indexOf('Trends')).toBe(names.indexOf('Players') + 1);
+    expect(menuLinks().get('Trends').getAttribute('href')).toBe('/trends');
+  });
+
   it('should render every menu item as a link with an href, so it can be reached from the keyboard', () => {
     const links = menuLinks();
 

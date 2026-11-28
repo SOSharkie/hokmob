@@ -28,6 +28,9 @@ const routes: Routes = [
   { path: 'players', component: PlayersComponent, data: {routeIdx: 10} },
   { path: 'stats/:category', component: StatCategoryComponent, data: {routeIdx: 11} },
   { path: 'teams', component: TeamsComponent, data: {routeIdx: 12} },
+  // Loaded when first opened, to keep it out of the main bundle
+  { path: 'trends', loadChildren: () => import('./trends/trends.module').then(m => m.TrendsModule),
+    data: {routeIdx: 13} },
   // The page's old address while it was local only; the redirect keeps a game's stat line in the query parameters
   { path: 'dev', redirectTo: 'ratings' },
   // The players page's old name; the redirect keeps the season and filters in the query parameters

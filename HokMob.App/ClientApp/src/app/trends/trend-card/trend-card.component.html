@@ -1,0 +1,99 @@
+@if (loading) {
+  <div class="trend-card placeholder" aria-hidden="true">
+    <div class="card-main">
+      @if (showSubject) {
+        <span class="skeleton-block avatar"></span>
+      }
+      <div class="trend-text">
+        <span class="skeleton-block line short"></span>
+        <span class="skeleton-block line headline-line"></span>
+        <span class="skeleton-block line"></span>
+        <span class="skeleton-block line medium"></span>
+      </div>
+      <span class="skeleton-block stat-placeholder"></span>
+    </div>
+    <div class="trend-form">
+      <span class="skeleton-block line form-placeholder"></span>
+    </div>
+  </div>
+} @else if (trend) {
+  @if (linked) {
+    <a class="trend-card linked" [class.down]="isDown" [class.steady]="!isUp && !isDown" [class.no-subject]="!showSubject" [routerLink]="link" [queryParams]="linkQueryParams"
+       [style.--team-color]="teamColor">
+      <ng-container *ngTemplateOutlet="cardContent"></ng-container>
+    </a>
+  } @else {
+    <div class="trend-card" [class.down]="isDown" [class.steady]="!isUp && !isDown" [class.no-subject]="!showSubject" [style.--team-color]="teamColor">
+      <ng-container *ngTemplateOutlet="cardContent"></ng-container>
+    </div>
+  }
+}
+
+<ng-template #cardContent>
+  <div class="card-main">
+    @if (showSubject) {
+      <div class="avatar" [class.team-avatar]="!isPlayer">
+        @if (isPlayer) {
+          <img class="headshot" [src]="headshot" (error)="showBlankHeadshot($event)" alt="">
+          <span class="team-badge"><img class="team-logo" [src]="teamLogo" alt=""></span>
+        } @else {
+          <img class="team-logo" [src]="teamLogo" alt="">
+        }
+      </div>
+    }
+    <div class="trend-text">
+      <div class="trend-meta">
+        <span class="rank">{{rank}}</span>
+        @if (showSubject) {
+          <span class="subject-name">{{trend.name}}</span>
+        }
+        @if (isPlayer && showSubject) {
+          <span class="player-detail">{{playerDetail}}</span>
+        }
+        <span class="direction">
+          <mat-icon [svgIcon]="marker.icon"></mat-icon>
+          <span>{{marker.label}}</span>
+        </span>
+      </div>
+      <h3 class="headline">{{trend.headline}}</h3>
+      <p class="detail">{{trend.detail}}</p>
+    </div>
+    <div class="trend-stat">
+      @if (trend.isRating) {
+        <span class="stat-value rating" [style.background-color]="ratingColor">{{trend.stat}}</span>
+      } @else {
+        <span class="stat-value" [class.long]="trend.stat.length > 4">{{trend.stat}}</span>
+      }
+      <span class="stat-label">{{trend.statLabel}}</span>
+    </div>
+  </div>
+  <div class="trend-form">
+    <span class="form-label">
+      <span class="form-stat">{{trend.formLabel}}</span>
+      <span>Last {{trend.form.length}} games</span>
+    </span>
+    @if (trend.formKind === 'results') {
+      <ol class="results">
+        @for (game of trend.form; track game.gameId) {
+          <li class="result" [class.win]="game.label === 'W'" [class.overtime]="game.label === 'OT'"
+              [class.loss]="game.label === 'L'" [class.in-trend]="game.inTrend"
+              [attr.title]="getGameTitle(game)">{{game.label}}</li>
+        }
+      </ol>
+    } @else {
+      <ol class="bars">
+        @for (bar of bars; track bar.game.gameId) {
+          <li class="bar-box" [attr.title]="bar.title">
+            <span class="bar-plot">
+              <span class="bar" [class.in-trend]="bar.game.inTrend" [class.rated]="!!bar.game.color"
+                    [class.positive]="bar.isSigned && bar.game.value > 0" [class.negative]="bar.isSigned && bar.game.value < 0"
+                    [style.bottom.%]="bar.bottom" [style.height.%]="bar.height"
+                    [style.background-color]="bar.game.color"></span>
+            </span>
+            <span class="bar-value" [class.in-trend]="bar.game.inTrend">{{bar.game.label}}</span>
+          </li>
+        }
+      </ol>
+    }
+  </div>
+</ng-template>

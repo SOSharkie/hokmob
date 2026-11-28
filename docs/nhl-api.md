@@ -44,7 +44,7 @@ syntax or the response fields, so those are written down below (its WADL is at
 |---|---|
 | Home | `score/{YYYY-MM-DD}` (scoreboard, polled every 10s), `standings/now`, `playoff-series/carousel/{season}` plus `playoff-bracket/{year}` for seed ranks, `/api/nhl-stats/seasons` |
 | Game | `gamecenter/{id}/landing`, `/play-by-play`, `/boxscore`, `/right-rail`; `score/{gameDate}` for a playoff game's `seriesStatus` (only `score` has it); `club-schedule-season/{abbrev}/{season}` for team form; `club-stats/{abbrev}/{season}/{gameType}` for a future game's season leaders (see [Season leaders](#season-leaders)); `/api/nhl-stats/team-games` and `/api/nst/team-games` for a future game's power rating card; `player/{id}/landing` for the player dialog; `/api/nst/game/{id}` for a live or finished game's xG and Corsi (the game stats card, the shot maps and the player dialog) |
-| Team | `standings/now` (division, conference and season), `club-schedule-season/{abbrev}/now` (schedule and form), `score/{date}` for the next game, `/api/nhl-stats/teams`. The standings tab loads `standings/now` again for its type, the player stats tab `/api/nhl-stats/team-players?teamId=&season=&gameType=2` and the season's `assets/history/{season}-2.json` when it has one, and the team stats tab `/api/nhl-stats/team-games?season=&gameType=2` and `/api/nst/teams?season=` (see [Team page](#team-page) and [Team power rating](#team-power-rating)) |
+| Team | `standings/now` (division, conference and season), `club-schedule-season/{abbrev}/now` (schedule and form), `score/{date}` for the next game, `/api/nhl-stats/teams`. The standings tab loads `standings/now` again for its type, the player stats tab `/api/nhl-stats/team-players?teamId=&season=&gameType=2` and the season's `assets/history/{season}-2.json` when it has one, the team stats tab `/api/nhl-stats/team-games?season=&gameType=2` and `/api/nst/teams?season=`, and the trends tab the newest season's `assets/history/{season}-2.json` (see [Team page](#team-page) and [Team power rating](#team-power-rating)) |
 | Player | `player/{id}/landing`, `/api/nhl-stats/player/{id}?position=skater` or `goalie` (a skater's recent games carry `totalFaceoffs`, `totalPrimaryAssists` / `totalSecondaryAssists`, `ppAssists` and `penaltiesDrawn` for the HokMob rating; a goalie's carry `goals` and `assists`, with no assist split), and the featured season's `assets/history/{season}-2.json` when it has one, for the regular season card's rating column (see [History data](#history-data)), and `/api/nhl-stats/league-players?season=&gameType=2&position=skater` or `goalie` for the featured season, for the traits and season performance cards (see [Player traits](#player-traits)), with `/api/nst/players?season=` (skaters only, for both cards), a skater's `assets/edge/{season}-2.json` (from 2021-22) for the traits card's Speed (see [EDGE season data](#edge-season-data)), and `edge/skater-detail/{id}/{season}/2` or `edge/goalie-detail/...` (from 2021-22) for the season performance card (see [Season performance](#season-performance)) |
 | Stats | `standings/now` (for the season ID), `skater-stats-leaders/{season}/{gameType}`, `goalie-stats-leaders/{season}/{gameType}`, `/api/nhl-stats/leaders` (hits and shots), `/api/nhl-stats/seasons` |
 | Stats category (`/stats/{category}`, a card's top 25) | `standings/now`, the card's leaders with `limit=25` and only its category, then `/api/nhl-stats/season-players?season=&gameType=&position=skater` or `goalie` `&ids=` (the 25 IDs) for the other columns, `/api/nhl-stats/seasons`. The categories and their columns are in `StatCategoryUtils` |
@@ -54,6 +54,7 @@ syntax or the response fields, so those are written down below (its WADL is at
 | Draft | `draft/picks/{year}/{round}` (or `draft/picks/now`), `/api/nhl-stats/draft?year=&round=` — see [`draft-page.md`](draft-page.md) |
 | Header search | `/api/nhl-search/player?q=…`; teams come from `NhlTeamUtils`, with no request |
 | Players | `assets/history/{season}-{gameType}.json`, a static file generated from the stats API (see [History data](#history-data)), with no NHL API request |
+| Trends | The newest season's `assets/history/{season}-2.json`, with no NHL API request (see [Trends page](#trends-page)) |
 
 ### Loading skeletons
 
@@ -268,8 +269,8 @@ color otherwise, whatever his rating.
 
 ## Team page
 
-`/team/{id}` has five tabs, kept in the `tab` query parameter (`overview`, the default, is left out): `team-stats`,
-`player-stats`, `games` and `standings`, in that order (`TeamTabs`). The standings tab's type is `standingsType`, as on the standings
+`/team/{id}` has six tabs, kept in the `tab` query parameter (`overview`, the default, is left out):
+`team-stats`, `player-stats`, `games`, `trends` and `standings`, in that order (`TeamTabs`). The standings tab's type is `standingsType`, as on the standings
 page (`StandingsTypeUtils`), left out at its default, the divisions. Picking a tab rewrites the URL with
 `Location.replaceState`, like the players page's filters, so it doesn't scroll to the top or add a history entry, and
 the back button still leaves the page.
@@ -304,6 +305,23 @@ the back button still leaves the page.
   shows each stat's weight only while it's hovered. The advanced stats card leaves out Fenwick and PDO, which the
   teams page still shows. The cards' rows are 18px lines at every width, so their skeletons are the cards' height.
 - **Games:** the next game and the schedule, and the form.
+- **Trends:** the team's three most interesting trends of the newest season's last two weeks, stacked, from the
+  season's history file like the trends page (see [Trends page](#trends-page)), and only the team's own: its players'
+  trends are for their own pages. A team card on the trends page opens this tab. The first time the tab opens,
+  `TeamComponent` imports `TeamTrendsTabComponent` (standalone) from `trends.module.ts`, which re-exports it, and
+  shows it with `ngComponentOutlet`, with a placeholder until then. So the trends page and the tab share one lazy
+  chunk (45 KB, 12 KB gzipped): importing the tab from its own file made the build split the trends code into a
+  chunk shared by two, and the main bundle exported its internals and grew 35 KB, over the 2 MB budget. The
+  cards leave out the team's logo and name, which the header already shows, and aren't links. The bars are lower
+  than the trends page's (`SeasonTrendsUtils.getTeamTrends`: half the z-score, 3 game streaks, a smaller change in
+  form), so a team that doesn't stand out still shows what does most, with one trend per stat (its `statLabel`).
+  When those run out, its record over the two weeks ("The Kraken are holding steady", from winning to struggling
+  by its points percentage) and then its league ranks ("The Kraken rank 23rd in scoring") fill the rest, scored
+  below every real trend. These two can be neither good nor bad news, so they're marked Steady (gray, with a
+  right arrow) rather than Hot or Cold: a record between .400 and .600, and a rank outside the league's top and
+  bottom quarters (at least one team each). A steady record also scores below a rank that stands out (0.18 against
+  0.05 + 0.15 x |z|), since a middling record says the least. Every team had three on 2026-11-27. A team without a
+  game in the two weeks gets a message.
 
 ## Team power rating
 
@@ -478,6 +496,54 @@ all three have answered or failed, so the rating doesn't change under the reader
   off (`ScrollDirectionService`). Sticking needs every ancestor to leave overflow visible or `clip`: `hidden`, as the
   router outlet in `app.component.scss` and the card had, makes that element the scroll container, and the scrollbar
   never sticks.
+
+## Trends page
+
+`/trends` (`TrendsComponent`, the home page's Explore menu, under Players) shows the five most interesting team trends
+and the five most interesting player trends of the newest season's last two weeks, one card each. It reads the season's
+history file (see [History data](#history-data)) and nothing else, so it changes only when the file is rebuilt (the
+`update-history-season` skill), never as games finish. The file is loaded once (`SeasonHistoryService.getSeasonFile`)
+and rated from the same copy, since the trends read stats the ratings leave out. `SeasonTrendsUtils.getTrends` works
+them out in the browser, in about 40 ms for 400 games. It isn't built for phones: below 950px the columns only stack.
+It's a lazy loaded page (`TrendsModule`, the route's `loadChildren`), which keeps it and `SeasonTrendsUtils` (about 40
+KB, 10 KB gzipped) out of the main bundle, under the 2 MB budget. The card (`TrendCardComponent`) is standalone, so
+the team page's trends tab loads it the same way, and draws team logos as plain images: `TeamLogoComponent` is
+declared in `AppModule`.
+
+- **Two weeks:** the 14 days ending on the file's `throughDate`, or a finished season's last game, which then reads
+  "The final two weeks of the 2025-26 regular season". Streaks are the ones still going on that day, however long ago
+  they started, and a player's only count if they've played in the two weeks (an injured scorer's drought isn't news).
+- **Records and overtime:** the file has no periods, so a game went to overtime when the winning team's goalies played
+  more than 60 minutes (`getOvertimeGames`): a winner never pulls its goalie, and a shootout game's goalie plays 65.
+  It matches every one goal game of 2025-26 (317 in overtime, 24%) and none of the others. Records read W-L-OT, the
+  last being overtime and shootout losses.
+- **Candidates:** each check turns a team or player into a candidate with a score, about a standard deviation's worth
+  per point, either a z-score against the league over the two weeks times the kind's weight, or from how unlikely a
+  streak is. Teams: a winning streak (4+), a winless streak (4+), a point streak (6+, with an overtime loss in it), a
+  points percentage far from the one before the two weeks (`form-swing`), and the league's ends in goal differential,
+  goals for, goals against and power play goals per game, and a 5v5 Corsi share that moved the most from before.
+  Players: point streaks (5+), goal streaks (3+), the most points or goals over the two weeks, a breakout (well above
+  the skater's own rate before, without being a scorer already), a scorer's pointless run, 15+ shots without a goal,
+  a big change in ice time, the forward and defenseman with the best average HokMob rating, and goalies' goals saved
+  above average (3+ games). Every skater trend is weighted by how much the skater scores (0.8 to 1.3), so a star's
+  slump outranks a depth player's. A scorer's rate before a slump and a shooter's percentage are pulled toward the
+  league's (10 games at 0.45 points, 40 shots at 10%), so a hot first week doesn't make one.
+- **Picking:** the highest scores, one card per team or player and at most two of a kind, leaving out scores under 1
+  while there are enough above it. When all five are hot and a cold trend scores 1.5 or more, it takes the fifth spot.
+  The weights were tuned by eye on 2026-27 through November 27 and on five dates of 2025-26, for a mix of streaks,
+  slumps and goalies rather than five scoring leaders.
+- **Card:** the team's logo or the player's headshot (with the logo of the team of their last game) in a glow of the team's
+  color, the rank, the name, Hot, Cold or Steady (only on a team's trends tab), a headline and a sentence with the
+  numbers behind it, and the top line stat in the trend's color (green, red or gray, as text: a filled box behind a number means a rating, so only a rating stat is
+  one). Below it, the last 10 games: a team's results, or one bar per game of a player's stat (points, goals, shots, ice
+  time, rating, or goals saved above average, from a middle line), with the trend's games highlighted and each game's
+  score or value in its tooltip. The whole card links to the player page, or the team page's trends tab
+  (`?tab=trends`).
+- **States:** five placeholder cards a column while the file loads, a message when it can't be loaded, and another when
+  the season has no final games yet.
+- **Tests:** `derivedSeasonHistoryWithRepeatedGame` in `nhl-api-mocks` plays a fixture game again (NJD 0 @ BOS 4, five
+  more times), which gives the Bruins a winning streak, the Devils a winless one, and Bruins skaters point and goal
+  streaks from real stat lines.
 
 ## Season leaders
 
@@ -792,8 +858,8 @@ the latest bracket that has series.
 
 The players page doesn't call the NHL APIs. A season's per game stat lines are preloaded into
 `src/assets/history/{season}-{gameType}.json` (`20252026-2.json` is the 2025-26 regular season), which the players
-page loads (`SeasonHistoryService`), as do the player page for its rating column, the team page for its players' ratings
-and a future game's season leaders (see [Season leaders](#season-leaders)). They're rated in the browser with
+page loads (`SeasonHistoryService`), as do the player page for its rating column, the team page for its players' ratings,
+a future game's season leaders (see [Season leaders](#season-leaders)) and the trends page (see [Trends page](#trends-page)). They're rated in the browser with
 `StatsUtils.calculateSkaterGameRating` / `calculateGoalieGameRating`, the same as the player page's recent games. The
 file holds the rating's inputs, not ratings, so a formula change shows up on the players page without regenerating it.
 

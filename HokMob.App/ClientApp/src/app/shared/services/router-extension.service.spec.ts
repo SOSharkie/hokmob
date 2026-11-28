@@ -124,6 +124,7 @@ describe('RouterExtensionService', () => {
       expect(RouterExtensionService.getBackLabel('/standings?standingsType=byDivision', 'Games')).toBe('Standings');
       expect(RouterExtensionService.getBackLabel('/playoffs?season=20222023', 'Games')).toBe('Playoffs');
       expect(RouterExtensionService.getBackLabel('/about', 'Games')).toBe('About');
+      expect(RouterExtensionService.getBackLabel('/trends', 'Games')).toBe('Trends');
     });
 
     it('should use the fallback label without a URL', () => {

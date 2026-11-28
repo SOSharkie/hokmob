@@ -50,6 +50,19 @@
     <div id="team-tab-panel" class="team-tab-panel" role="tabpanel"
       [attr.aria-labelledby]="'team-tab-' + selectedTab">
       @switch (selectedTab) {
+        @case ('trends') {
+          <div class="trends-tab">
+            @if (trendsTabComponent) {
+              <ng-container *ngComponentOutlet="trendsTabComponent; inputs: {teamId: teamId}"></ng-container>
+            } @else if (trendsTabFailed) {
+              <div class="team-tab-message">
+                <span>The trends couldn't be loaded</span>
+              </div>
+            } @else {
+              <div class="skeleton-block trends-tab-placeholder"></div>
+            }
+          </div>
+        }
         @case ('standings') {
           <div class="standings-tab">
             <app-team-standings

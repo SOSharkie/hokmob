@@ -15,6 +15,7 @@ import { ClubScheduleSeason } from '@shared/models/nhl-web-api/club-schedule.mod
 import { NhlGameStateEnum } from '@shared/enums/nhl-game-state.enum';
 import { NhlStandingsTypeEnum } from '@shared/enums/nhl-standings-type.enum';
 import {
+  derivedSeasonHistoryWithRepeatedGame,
   mockClubScheduleSeason,
   mockNstTeamGames,
   mockStandingsResponse,
@@ -71,6 +72,8 @@ describe('TeamComponent', () => {
     fixture.destroy();
     // The overview's power rating, which only the tests about it answer
     httpMock.match(request => request.url.startsWith('/api/nhl-stats/team-games') || request.url.startsWith('/api/nst/'));
+    // The trends tab's season file, which only the test about it answers
+    httpMock.match(request => request.url.startsWith('assets/history/'));
     httpMock.verify();
   });
 
@@ -419,11 +422,11 @@ describe('TeamComponent', () => {
       fixture.detectChanges();
     }
 
-    it('should show the five tabs, on the overview by default', async () => {
+    it('should show the six tabs, on the overview by default', async () => {
       open('6');
       await flushTeamPage('BOS');
       expect(tabs().map(button => button.textContent.trim()))
-          .toEqual(['Overview', 'Team Stats', 'Player Stats', 'Games', 'Standings']);
+          .toEqual(['Overview', 'Team Stats', 'Player Stats', 'Games', 'Trends', 'Standings']);
       expect(selectedTabLabel()).toBe('Overview');
       expect(tab('Overview').getAttribute('aria-selected')).toBe('true');
       expect(tab('Overview').tabIndex).toBe(0);
@@ -589,6 +592,29 @@ describe('TeamComponent', () => {
 
       pressKey(tab('Overview'), 'Enter');
       expect(selectedTabLabel()).toBe('Overview');
+    });
+
+    it("should load the trends tab when it opens, and show the team's trends", async () => {
+      open('6', {tab: 'trends'});
+      await flushTeamPage('BOS');
+      expect(selectedTabLabel()).toBe('Trends');
+      // The tab's code is imported when it's first opened, with a placeholder until then
+      for (let wait = 0; wait < 100 && !component.trendsTabComponent; wait++) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      expect(component.trendsTabComponent).toBeDefined();
+      fixture.detectChanges();
+      expect(child('.trends-tab-placeholder')).toBeNull();
+
+      httpMock.expectOne('assets/history/20262027-2.json').flush(derivedSeasonHistoryWithRepeatedGame(2025021292, 5));
+      await settle();
+      const headlines = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.trends-tab .headline'))
+          .map(headline => headline.textContent.trim());
+      expect(headlines).toEqual([
+        'The Bruins have won 6 straight',
+        'The Bruins are outscoring everyone',
+        "The Bruins' offense is surging"
+      ]);
     });
 
     it('should follow a link to another tab', async () => {

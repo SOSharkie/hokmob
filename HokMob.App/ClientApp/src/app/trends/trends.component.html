@@ -1,0 +1,69 @@
+<div class="trends-page">
+  <div class="trends-header">
+    <div class="trends-heading">
+      <h1 class="trends-title">Trends</h1>
+      @if (subtitle) {
+        <p class="trends-subtitle">{{subtitle}}</p>
+      } @else if (isLoading) {
+        <span class="skeleton-block subtitle-placeholder"></span>
+      }
+    </div>
+    @if (throughLabel) {
+      <span class="through-label">{{throughLabel}}</span>
+    }
+  </div>
+
+  @if (hasError) {
+    <div class="trends-message">
+      <span>The season couldn't be loaded</span>
+    </div>
+  } @else if (!isLoading && !hasTrends) {
+    <div class="trends-message">
+      <span>No trends yet: the season has no final games</span>
+    </div>
+  } @else {
+    <div class="trends-columns">
+      <section class="trends-column" aria-labelledby="team-trends-title">
+        <h2 id="team-trends-title" class="column-title">
+          <mat-icon svgIcon="lucide:shield"></mat-icon>
+          <span>Teams</span>
+        </h2>
+        <ol class="trend-list">
+          @if (isLoading) {
+            @for (placeholder of placeholders; track placeholder) {
+              <li><app-trend-card [loading]="true"></app-trend-card></li>
+            }
+          } @else {
+            @for (trend of trends.teams; track trackTrend($index, trend); let index = $index) {
+              <li><app-trend-card [trend]="trend" [rank]="index + 1" [season]="season.season"></app-trend-card></li>
+            }
+          }
+        </ol>
+      </section>
+      <section class="trends-column" aria-labelledby="player-trends-title">
+        <h2 id="player-trends-title" class="column-title">
+          <mat-icon svgIcon="lucide:users"></mat-icon>
+          <span>Players</span>
+        </h2>
+        <ol class="trend-list">
+          @if (isLoading) {
+            @for (placeholder of placeholders; track placeholder) {
+              <li><app-trend-card [loading]="true"></app-trend-card></li>
+            }
+          } @else {
+            @for (trend of trends.players; track trackTrend($index, trend); let index = $index) {
+              <li><app-trend-card [trend]="trend" [rank]="index + 1" [season]="season.season"></app-trend-card></li>
+            }
+          }
+        </ol>
+      </section>
+    </div>
+    @if (!isLoading) {
+      <p class="trends-note">
+        Picked from the season's final games by how far each team or player stands from the rest of the league, or
+        from their own season, and by how rare a streak is. Records are wins, regulation losses and overtime or
+        shootout losses. The trends update with the season data, not as games finish.
+      </p>
+    }
+  }
+</div>

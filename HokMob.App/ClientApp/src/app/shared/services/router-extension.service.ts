@@ -74,6 +74,7 @@ export class RouterExtensionService {
       standings: "Standings",
       playoffs: "Playoffs",
       draft: "Draft",
+      trends: "Trends",
       about: "About"
     };
     return labels[firstSegment] ?? fallbackLabel;
