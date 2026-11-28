@@ -69,7 +69,7 @@
         <div class="game-info-container">
           <div class="game-info-item game-date-time">
             <mat-icon fontIcon="calendar_today"></mat-icon>
-            <span>{{gameDateTime}}</span>
+            <span>{{gameDate}}@if (gameStartTime) {<span class="game-start-time">, {{gameStartTime}}</span>}</span>
           </div>
           <div class="game-info-item game-venue-container">
             <mat-icon fontIcon="stadium"></mat-icon>

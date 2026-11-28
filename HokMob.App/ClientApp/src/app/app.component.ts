@@ -44,6 +44,11 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.menuUrl === '/standings' || this.menuUrl.startsWith('/standings?');
   }
 
+  /** Whether the teams page is open, with or without its query parameters. Not a team's own page. */
+  public get isTeamsSelected(): boolean {
+    return this.menuUrl === '/teams' || this.menuUrl.startsWith('/teams?');
+  }
+
   /** Whether the players page is open, with or without a season. */
   public get isPlayersSelected(): boolean {
     return this.menuUrl === '/players' || this.menuUrl.startsWith('/players?');

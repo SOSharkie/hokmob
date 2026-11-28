@@ -2,9 +2,6 @@
   <div class="players-header">
     <div class="players-heading">
       <h1 class="players-title">Players</h1>
-      @if (progressNote) {
-        <p class="players-progress">{{progressNote}}</p>
-      }
     </div>
     <button type="button" class="pill-picker season-picker"
             [attr.aria-label]="'Season, ' + getSeasonLabel(selectedSeason)"
@@ -37,11 +34,10 @@
       <app-best-games [ratedSeason]="ratedSeason" [position]="bestGamesPosition"
                       (positionChange)="bestGamesPosition = $event; saveFilters()"></app-best-games>
     </div>
+    @if (progressNote) {
+      <p class="players-progress">{{progressNote}}</p>
+    }
     <div class="distribution-section">
-      <p class="distribution-lead">
-        Every HokMob rating of a season, from each player's stat line in every game, rated with the same formula as
-        the game and player pages.
-      </p>
       <app-rating-distribution [ratedGames]="ratedSeason.ratedGames" [position]="distributionPosition"
                                (positionChange)="distributionPosition = $event; saveFilters()"></app-rating-distribution>
     </div>

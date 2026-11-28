@@ -59,6 +59,13 @@
         flex-shrink: 0;
         margin-bottom: 2px;
       }
+
+      // 16px from a 400px wide phone up, and smaller below it, so the longest label, "Standings", keeps a gap from its
+      // neighbours in a fifth of the width (12.4px at 320px)
+      span {
+        font-size: min(16px, 4.5vw - 2px);
+        white-space: nowrap;
+      }
     }
 
     .selected {

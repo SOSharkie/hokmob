@@ -27,8 +27,12 @@
               type="button" class="standings-type-filter"
               [class.selected-filter]="section.id === selectedSection"
               [attr.aria-pressed]="section.id === selectedSection"
+              [attr.aria-label]="section.shortLabel ? section.label : null"
               (click)="selectSection(section)">
-            {{section.label}}
+            <span class="section-label" [class.has-short-label]="section.shortLabel">{{section.label}}</span>
+            @if (section.shortLabel) {
+              <span class="section-short-label">{{section.shortLabel}}</span>
+            }
           </button>
         }
       </div>

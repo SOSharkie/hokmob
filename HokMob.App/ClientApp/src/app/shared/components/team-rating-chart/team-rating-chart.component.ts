@@ -67,8 +67,12 @@ export class TeamRatingChartComponent implements OnChanges, AfterViewInit, OnDes
   @Input()
   public teamIds: number[] = [];
 
+  /**
+   * What the card charts, like "Power Rating". The heading adds the window's games. Not named title, which would also
+   * be the host element's title attribute, a browser tooltip over the whole chart.
+   */
   @Input()
-  public title: string = "Power Rating";
+  public cardTitle: string = "Power Rating";
 
   /** The most lines shown at once, so they stay readable. */
   public static readonly maxLines = 4;
@@ -124,9 +128,15 @@ export class TeamRatingChartComponent implements OnChanges, AfterViewInit, OnDes
     return [...this.timeline.values()].some(points => points.length > 0);
   }
 
+  /** The card's heading, with the window's games, like "Power Rating Over the Last 10 Games". */
+  public get heading(): string {
+    return this.cardTitle + (this.window === "last10" ? " Over the Last 10 Games" : " Over the Season");
+  }
+
   public get chartLabel(): string {
     const lines = this.selectedLines.map(id => this.getLine(id).label).join(", ");
-    return "Line chart of " + lines + " after each game, on a 0 to 10 scale where 5 is the league average";
+    const games = this.window === "last10" ? " over each team's last 10 games" : " over the season";
+    return "Line chart of " + lines + games + " after each game, on a 0 to 10 scale where 5 is the league average";
   }
 
   public ngOnChanges(changes: SimpleChanges): void {

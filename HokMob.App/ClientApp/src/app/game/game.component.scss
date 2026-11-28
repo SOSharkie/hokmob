@@ -355,6 +355,11 @@ $central-info-width: 130px;
       font-size: 13px;
       font-weight: 400;
     }
+
+    // The day alone, so it fits its narrow column on one or two lines
+    .game-start-time {
+      display: none;
+    }
   }
 
   .main-game .game-header .league-info .watch-button {

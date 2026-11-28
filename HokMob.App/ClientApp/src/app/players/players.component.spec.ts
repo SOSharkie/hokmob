@@ -85,27 +85,23 @@ describe('PlayersComponent', () => {
     expect((element('app-best-games') as any).ratedSeason).toBe(ratedSeason);
   });
 
-  it('should title the page Players, without the rating description in the header', async () => {
+  it('should title the page Players', async () => {
     open();
     await respond(mockSeasonHistory());
     expect(element('.players-title').textContent.trim()).toBe('Players');
-    expect(element('.players-header').textContent).not.toContain('Every HokMob rating');
   });
 
-  it('should show the leaderboard and best games first, and the rating distribution and its description last',
+  it('should show the leaderboard and best games first, and the rating distribution last, without a description',
       async () => {
     open();
     await respond(mockSeasonHistory());
     const page = element('.players-page');
     const leaders = element('app-average-rating-leaders');
     const distribution = element('app-rating-distribution');
-    const lead = element('.distribution-section .distribution-lead');
-    expect(lead.textContent).toContain('Every HokMob rating of a season');
     expect(leaders.compareDocumentPosition(distribution) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(element('app-best-games').compareDocumentPosition(lead) & Node.DOCUMENT_POSITION_FOLLOWING)
-      .toBeTruthy();
-    expect(lead.compareDocumentPosition(distribution) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(page.lastElementChild).toBe(element('.distribution-section'));
+    expect(element('.distribution-section').children.length).toBe(1);
+    expect(page.textContent).not.toContain('Every HokMob rating');
   });
 
   it('should show the season in the picker', async () => {
@@ -121,7 +117,13 @@ describe('PlayersComponent', () => {
     open();
     expect(element('.players-progress')).toBeNull();
     await respond(derivedSeasonHistoryInProgress());
-    expect(element('.players-progress').textContent.trim()).toBe('Season in progress, through April 14');
+    const progress = element('.players-progress');
+    expect(progress.textContent.trim()).toBe('Season in progress, through April 14');
+    // Under the leaderboard and best games, above the rating distribution, and not in the header
+    expect(element('.players-header').contains(progress)).toBeFalse();
+    expect(element('.players-columns').compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy();
+    expect(progress.nextElementSibling).toBe(element('.distribution-section'));
   });
 
   it('should not call a finished season in progress', async () => {

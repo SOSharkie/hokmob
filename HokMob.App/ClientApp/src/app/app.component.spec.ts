@@ -45,11 +45,11 @@ describe('AppComponent', () => {
     expect(compiled.querySelector('#games-item')?.textContent).toContain('Games');
   });
 
-  it('should link the Players page as the mobile menu\'s 4th item, and select it there', () => {
+  it('should link the Players page as the mobile menu\'s last item, and select it there', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const items = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.mobile-menu .menu-item'));
-    expect(items.map(item => item.textContent.trim())).toEqual(['Games', 'Standings', 'Stats', 'Players']);
+    expect(items.map(item => item.textContent.trim())).toEqual(['Games', 'Standings', 'Teams', 'Stats', 'Players']);
 
     const players = fixture.nativeElement.querySelector('#players-item') as HTMLElement;
     expect(players.classList).not.toContain('selected');
@@ -70,6 +70,22 @@ describe('AppComponent', () => {
     fixture.componentInstance.menuUrl = '/players';
     fixture.detectChanges();
     expect(standings.classList).not.toContain('selected');
+  });
+
+  it('should select Teams on the teams page, with or without query parameters, and not on a team\'s page', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const teams = fixture.nativeElement.querySelector('#teams-item') as HTMLElement;
+    for (const url of ['/teams', '/teams?season=20252026']) {
+      fixture.componentInstance.menuUrl = url;
+      fixture.detectChanges();
+      expect(teams.classList).withContext(url).toContain('selected');
+    }
+
+    for (const url of ['/team/28', '/team/28?tab=team-stats', '/standings']) {
+      fixture.componentInstance.menuUrl = url;
+      fixture.detectChanges();
+      expect(teams.classList).withContext(url).not.toContain('selected');
+    }
   });
 
   it('should select Players with a season in the URL, and not on another page', () => {
@@ -132,8 +148,8 @@ describe('AppComponent', () => {
     const mobileIcons = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.mobile-menu mat-icon'))
       .map(icon => icon.getAttribute('svgIcon'));
 
-    expect(mobileIcons).toEqual(['lucide:calendar-days', 'lucide:list-ordered', 'lucide:chart-no-axes-column',
-      'lucide:users']);
+    expect(mobileIcons).toEqual(['lucide:calendar-days', 'lucide:list-ordered', 'lucide:shield',
+      'lucide:chart-no-axes-column', 'lucide:users']);
     for (const name of Object.keys(LUCIDE_ICONS)) {
       const svg = await firstValueFrom(iconRegistry.getNamedSvgIcon(name, 'lucide'));
       expect(svg.getAttribute('viewBox')).withContext(name).toBe('0 0 24 24');

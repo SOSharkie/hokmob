@@ -40,6 +40,8 @@ export type TeamTableColumnGroup = "record" | "scoring" | "specialTeams" | "poss
 export interface TeamTableSection {
   id: TeamTableColumnGroup;
   label: string;
+  /** The pill's label on the narrowest phones, where the full labels don't fit on one row, like "Spcl Teams". */
+  shortLabel?: string;
 }
 
 /** A column of the teams table. */
@@ -106,7 +108,7 @@ export class TeamsComponent implements OnInit, OnDestroy {
   public static readonly sections: TeamTableSection[] = [
     {id: "record", label: "Record"},
     {id: "scoring", label: "Scoring"},
-    {id: "specialTeams", label: "Special Teams"},
+    {id: "specialTeams", label: "Special Teams", shortLabel: "Spcl Teams"},
     {id: "possession", label: "Possession"},
     {id: "fiveOnFive", label: "5v5"}
   ];

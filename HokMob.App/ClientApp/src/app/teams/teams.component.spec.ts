@@ -256,7 +256,7 @@ describe('TeamsComponent', () => {
     }
 
     function pill(label: string): HTMLElement {
-      return pills().find(item => item.textContent.trim() === label);
+      return pills().find(item => item.querySelector('.section-label').textContent.trim() === label);
     }
 
     /** The headers a narrower screen shows: the CSS hides the rest. */
@@ -273,8 +273,13 @@ describe('TeamsComponent', () => {
     it('should offer every section, with Record and the rating shown first', async () => {
       await openCurrentSeason();
 
-      expect(pills().map(item => item.textContent.trim()))
+      expect(pills().map(item => item.querySelector('.section-label').textContent.trim()))
           .toEqual(['Record', 'Scoring', 'Special Teams', 'Possession', '5v5']);
+      // Special Teams' short label for the narrowest phones, which a screen reader reads in full
+      expect(pills().map(item => item.querySelector('.section-short-label')?.textContent.trim() ?? null))
+          .toEqual([null, null, 'Spcl Teams', null, null]);
+      expect(pill('Special Teams').getAttribute('aria-label')).toBe('Special Teams');
+      expect(pill('Record').hasAttribute('aria-label')).toBeFalse();
       expect(pill('Record').getAttribute('aria-pressed')).toBe('true');
       expect(pill('Scoring').getAttribute('aria-pressed')).toBe('false');
       expect(sectionHeaders()).toEqual(['Rating', 'GP', 'W', 'L', 'OTL', 'PTS', 'P%']);
