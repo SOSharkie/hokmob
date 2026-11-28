@@ -1,6 +1,11 @@
 @use "variables" as *;
 @use "interaction" as *;
 
+// The three column grid. Below it the cards wrap with a 375px minimum, so it starts before three of them fit on one row
+// (1145px of cards, a 1157px screen with an overlay scrollbar or 1172px with a 15px one), where the bio and season
+// cards would stretch to the traits card's height.
+$player-columns-breakpoint: 1150px;
+
 .player-container {
   display: flex;
   flex-direction: column;
@@ -216,7 +221,7 @@
 // share the first row and stretch to its height; the playoffs card (when there is one) takes their two columns below
 // them, the recent games the same two columns under that, and the season performance card the last, flexible row
 // (dense placement moves the season card up beside the bio)
-@media only screen and (min-width: $small-display-breakpoint) {
+@media only screen and (min-width: $player-columns-breakpoint) {
   .player-container .player-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -250,7 +255,7 @@
 
 // Below the wide layout the side column's cards wrap or stack with the others: the traits card comes right after the
 // season stats, and the recent games, season performance and career cards after it
-@media only screen and (max-width: $small-display-breakpoint) {
+@media only screen and (max-width: #{$player-columns-breakpoint - 0.02px}) {
   .match-stats-container, .season-performance-container, .career-totals {
     order: 1;
   }
@@ -258,7 +263,7 @@
 
 // Small Desktop Display: the cards cannot shrink past their 375px minimum, so let them wrap onto as many rows as they
 // need, stretching to fill each row
-@media only screen and (min-width: $mobile-screen-breakpoint) and (max-width: $small-display-breakpoint) {
+@media only screen and (min-width: $mobile-screen-breakpoint) and (max-width: #{$player-columns-breakpoint - 0.02px}) {
   .player-container .player-cards {
     // Every card, the side column's too (its box is gone here, so they're the row's items)
     > *, .side-cards > * {

@@ -141,6 +141,23 @@ describe('TeamRatingChartComponent', () => {
     expect(datasets()[0].data[19].y).toBeCloseTo(lastTen.rating, 10);
   });
 
+  it('should title the card with the window\'s games', () => {
+    show();
+    const heading = () => fixture.nativeElement.querySelector('.rating-chart-title').textContent.trim();
+    const canvasLabel = () => fixture.nativeElement.querySelector('canvas').getAttribute('aria-label');
+    expect(heading()).toBe('Power Rating Over the Season');
+    expect(canvasLabel()).toContain('over the season');
+    component.selectWindow('last10');
+    fixture.detectChanges();
+    expect(heading()).toBe('Power Rating Over the Last 10 Games');
+    expect(canvasLabel()).toContain('over each team\'s last 10 games');
+    fixture.componentRef.setInput('cardTitle', 'Corsi');
+    fixture.detectChanges();
+    expect(heading()).toBe('Corsi Over the Last 10 Games');
+    // No browser tooltip over the whole chart
+    expect(fixture.nativeElement.hasAttribute('title')).toBeFalse();
+  });
+
   it('should label the tooltip with the game, each stat and its rank', () => {
     show();
     component.toggleLine(line('pointPct'));

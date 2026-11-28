@@ -183,6 +183,8 @@ describe('GameComponent', () => {
     expect(text('.info-label')).toBe('NHLN');
     expect(text('.game-venue-container')).toContain('Canada Life Centre');
     expect(text('.game-date-time')).toContain(dayjs(landing.startTimeUTC).format('MMMM D, YYYY, h:mm A'));
+    // The time is its own span, which phones hide
+    expect(text('.game-date-time .game-start-time')).toBe(', ' + dayjs(landing.startTimeUTC).format('h:mm A'));
     expect(text('.watch-link')).toBe('Highlights');
     expect(element('.watch-button').tagName).toBe('BUTTON');
     expect(component.highlightVideos.map(video => video.videoId)).toEqual(['6390989103112', '6390990355112']);

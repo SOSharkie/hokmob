@@ -1,7 +1,30 @@
 @use "variables" as *;
 @use "interaction" as *;
 
+// Tighter cells, smaller text and smaller logos, for a phone and for a card too narrow for the full size table
+@mixin compact-table {
+  th {
+    font-size: smaller;
+    font-weight: lighter !important;
+    padding: $spacing-medium !important;
+  }
+  td {
+    padding: $spacing-medium !important;
+    font-size: smaller;
+  }
+  .logo-container {
+    width: 30px !important;
+    height: 30px !important;
+
+    .opponent-logo {
+      width: 25px !important;
+    }
+  }
+}
+
 .player-recent-games-container {
+  // Its width, for the compact table below
+  container: recent-games / inline-size;
   color: white;
   background-color: $black-02;
   border-radius: 25px;
@@ -174,24 +197,14 @@
       width: 12%;
     }
   }
-  th {
-    font-size: smaller;
-    font-weight: lighter !important;
-    padding: $spacing-medium !important;
-  }
-  td {
-    padding: $spacing-medium !important;
-    font-size: smaller;
-  }
-  .logo-container {
-    width: 30px !important;
-    height: 30px !important;
-
-    .opponent-logo {
-      width: 25px !important;
-    }
-  }
+  @include compact-table;
   .hide-mobile {
     display: none;
   }
+}
+
+// Every column, at the compact size, in a card under 800px wide: the full size table needs 794px. It's that narrow
+// beside the player traits on a desktop from 1150px to about 1220px wide
+@container recent-games (max-width: 799.98px) {
+  @include compact-table;
 }

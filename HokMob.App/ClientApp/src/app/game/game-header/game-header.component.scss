@@ -259,12 +259,16 @@ $central-info-width: 130px;
     }
   }
 
+  // The time and score don't shrink, so a 4 digit time like "11:00 AM" stays on one line: the teams' names, which can
+  // wrap, give up the room instead
   .game-day-time-container {
     max-width: $central-info-width;
+    flex-shrink: 0;
   }
 
   .game-score {
     max-width: $central-info-width;
+    flex-shrink: 0;
     padding-right: $spacing-medium;
     padding-left: $spacing-medium;
   }
@@ -281,6 +285,7 @@ $central-info-width: 130px;
     text-align: center;
     font-size: 20px;
     font-weight: 500;
+    white-space: nowrap;
   }
 
   .game-day-label, .completed-status-label, .live-status-label {

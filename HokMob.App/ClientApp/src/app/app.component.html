@@ -12,6 +12,10 @@
       <mat-icon svgIcon="lucide:list-ordered"></mat-icon>
       <span>Standings</span>
     </div>
+    <div id="teams-item" class="menu-item" [ngClass]="{selected : isTeamsSelected}" [routerLink]="['/teams']">
+      <mat-icon svgIcon="lucide:shield"></mat-icon>
+      <span>Teams</span>
+    </div>
     <div id="stats-item" class="menu-item" [ngClass]="{selected : isStatsSelected}" [routerLink]="['/stats']">
       <mat-icon svgIcon="lucide:chart-no-axes-column"></mat-icon>
       <span>Stats</span>

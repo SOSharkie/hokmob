@@ -3,12 +3,18 @@
 @use "sortable-table" as *;
 @use "standings-filters" as *;
 
-// The space between the card's left edge and its content, smaller on phones
+// The space between the card's left edge and its content, smaller on phones, where it matches the section pills' row
 $table-edge: $spacing-xx-large;
-$table-edge-phone: $spacing-x-large;
+$table-edge-phone: $spacing-large;
 
 // The divider between the header groups' columns
 $group-divider: 1px solid $black-04;
+
+// The section pills step down to fit on one row (see .section-picker): less padding below 420px, less again below
+// 392px, and Special Teams' short label below 372px
+$section-narrow-pills-breakpoint: 420px;
+$section-tight-pills-breakpoint: 392px;
+$section-short-label-breakpoint: 372px;
 
 .teams-container {
   box-sizing: border-box;
@@ -77,6 +83,37 @@ $group-divider: 1px solid $black-04;
 
   &::-webkit-scrollbar {
     display: none;
+  }
+
+  .section-short-label {
+    display: none;
+  }
+}
+
+// The five pills never scroll. With 10px of padding their full labels need a 413px screen, with 8px a 393px one, and
+// with 6px a 373px one. Below that Special Teams goes by its short label, which fits down to 356px, so a 360px phone.
+// Narrower still, they shrink a little.
+@media only screen and (max-width: $section-narrow-pills-breakpoint) {
+  .section-picker .standings-type-filter {
+    padding: 0 8px;
+  }
+}
+
+@media only screen and (max-width: $section-tight-pills-breakpoint) {
+  .section-picker .standings-type-filter {
+    padding: 0 $spacing-medium;
+  }
+}
+
+@media only screen and (max-width: $section-short-label-breakpoint) {
+  .section-picker {
+    .section-label.has-short-label {
+      display: none;
+    }
+
+    .section-short-label {
+      display: inline;
+    }
   }
 }
 
@@ -329,6 +366,11 @@ $group-divider: 1px solid $black-04;
 
     .team-link {
       gap: $spacing-medium;
+    }
+
+    // Just wide enough for 2 digits, which keep the logos lined up
+    .team-position {
+      min-width: 16px;
     }
 
     // The box size is an inline style on app-team-logo, so it takes !important to override

@@ -215,11 +215,20 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
         period.periodDescriptor?.periodType !== NhlPeriodTypeEnum.SHOOTOUT && period.goals?.length > 0);
   }
 
-  public get gameDateTime(): string {
+  /** The game's day, like "November 29, 2026", or "N/A" before the game loads. */
+  public get gameDate(): string {
     if (this.landing) {
-      return dayjs(this.landing.startTimeUTC).format("MMMM D, YYYY, h:mm A");
+      return dayjs(this.landing.startTimeUTC).format("MMMM D, YYYY");
     }
     return "N/A";
+  }
+
+  /** The game's start time, like "11:00 AM", which follows the day on desktop. Empty before the game loads. */
+  public get gameStartTime(): string {
+    if (this.landing) {
+      return dayjs(this.landing.startTimeUTC).format("h:mm A");
+    }
+    return "";
   }
 
   public get gameVenue(): string {

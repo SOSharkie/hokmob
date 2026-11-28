@@ -26,13 +26,6 @@ $players-columns-breakpoint: $tiny-display-breakpoint;
     line-height: 1.2;
   }
 
-  .players-progress {
-    margin: $spacing-small 0 0;
-    color: white;
-    font-size: 14px;
-    line-height: 1.4;
-  }
-
   .season-picker {
     flex: none;
     margin-top: $spacing-small;
@@ -46,17 +39,17 @@ $players-columns-breakpoint: $tiny-display-breakpoint;
   align-items: start;
 }
 
-// The rating distribution, under the players, with what it counts above it
+// How far a season in progress goes, under the leaderboard and best games it counts
+.players-progress {
+  margin: $spacing-card-gap 0 0;
+  color: white;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+// The rating distribution, under the players
 .distribution-section {
   margin-top: $spacing-card-gap;
-
-  .distribution-lead {
-    max-width: 720px;
-    margin: 0 0 $spacing-x-large;
-    color: $gray-04;
-    font-size: 15px;
-    line-height: 1.6;
-  }
 
   app-rating-distribution {
     display: block;
@@ -85,15 +78,17 @@ $players-columns-breakpoint: $tiny-display-breakpoint;
 }
 
 @media only screen and (max-width: $mobile-screen-breakpoint) {
+  // The title and the season picker share a line, the picker at the right end
   .players-header {
-    flex-direction: column;
+    align-items: center;
+    gap: $spacing-large;
 
     .players-title {
       font-size: 22px;
     }
-  }
 
-  .distribution-section .distribution-lead {
-    font-size: 14px;
+    .season-picker {
+      margin-top: 0;
+    }
   }
 }
