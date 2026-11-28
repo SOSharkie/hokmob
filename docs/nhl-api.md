@@ -716,7 +716,7 @@ a static asset, kept for the session. It's the NHL's data, so it's committed; NS
   2026-27, and an earlier featured season has no file and no Speed. 2021-22: 1,004 skaters, none left out, 47 KB
   (17 KB gzipped); 2022-23: 951, none left out, 44 KB (16 KB); 2023-24: 924, none left out, 43 KB (16 KB); 2024-25:
   918, 2 left out with a 404, 43 KB (16 KB); 2025-26: 940, none left out, 44 KB (16 KB); and `20262027-2.json`,
-  through 2026-11-24: 788 skaters, 1 left out, 36 KB (13 KB). In every finished season EDGE's games matched the stats
+  through 2026-11-27: 792 skaters, 1 left out, 36 KB (13 KB). In every finished season EDGE's games matched the stats
   API's for every skater. A few rows have no top speed (1 in 2022-23, 2 in 2021-22): those skaters chart without
   Speed, like a skater missing from the file.
 - **Refresh:** the season in progress is rebuilt with `--partial` on the history file's schedule, in the
@@ -808,8 +808,8 @@ file holds the rating's inputs, not ratings, so a formula change shows up on the
   unfinished games, and holds the day of its last final game. With it, the page says "Season in progress, through
   November 5", and the leaderboard's 20 game minimum becomes the same share of the games played so far, from the most
   games any team has played (`SeasonRatingStatsUtils.getMinGames`): 5 games when the most is 18.
-  `20262027-2.json` runs through 2026-11-23: 384 games, 868 players, 13,823 skater rows and 809 goalie rows, 849 KB
-  (155 KB gzipped).
+  `20262027-2.json` runs through 2026-11-27: 414 games, 872 players, 14,903 skater rows and 872 goalie rows, 914 KB
+  (165 KB gzipped).
 - **Player page:** when the landing's featured season has a regular season file, the season card gets a fifth column:
   the player's average HokMob rating over their rated games, and below it a skater's 5v5 Corsi For % (`satFor` /
   (`satFor` + `satAgainst`)) or a goalie's goals saved above average (`StatsUtils.getGoalsSavedAboveAverage`, summed
