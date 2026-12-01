@@ -1,4 +1,12 @@
 @use "variables" as *;
+@use "interaction" as *;
+
+// The clear button's width at the right end of the pill: its 28px icon, 6px from the end like it's from the top
+$clear-button-size: 40px;
+
+// The results panel's inset from its rounded edge: at the sides, where the scrollbar is, and at the top and bottom
+$panel-inset: 6px;
+$panel-inset-vertical: 14px;
 
 // Pill-shaped search box styled like Fotmob's header search: the icon sits inside the pill on the left.
 .search-container {
@@ -18,7 +26,8 @@
   .search-input {
     box-sizing: border-box;
     height: 40px;
-    padding: 0 $spacing-xx-large 0 44px;
+    // Room on the right for the clear button
+    padding: 0 $clear-button-size 0 44px;
     border: none;
     border-radius: 20px;
     background-color: $black-04;
@@ -36,13 +45,84 @@
   .search-input:focus::placeholder {
     color: transparent;
   }
+
+  // The browser's own clear button, replaced by .clear-button
+  .search-input::-webkit-search-cancel-button,
+  .search-input::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+
+  // Clears the search. The whole height of the pill is the tap target, around a round icon like the dialogs' close
+  // buttons, which fills on hover and shrinks while pressed
+  .clear-button {
+    @include button-reset;
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: $clear-button-size;
+    height: 100%;
+    border-radius: 20px;
+    -webkit-tap-highlight-color: transparent;
+    @include focus-ring(-4px);
+
+    .clear-icon {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: $gray-03;
+      transition: background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+
+      .mat-icon {
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+      }
+    }
+
+    @include hover {
+      .clear-icon {
+        background-color: $gray-01;
+        color: white;
+      }
+    }
+
+    &:active .clear-icon {
+      background-color: $gray-01;
+      color: white;
+      transform: scale($press-scale);
+      transition-duration: 0s;
+    }
+  }
 }
 
+// --search-panel-max-height is the space left below the input (SearchInputComponent.updatePanelMaxHeight)
 .mdc-menu-surface.mat-mdc-autocomplete-panel.mdc-menu-surface--open {
-  max-height: 500px;
+  box-sizing: border-box;
+  max-height: min(500px, var(--search-panel-max-height, 500px));
   margin-top: $spacing-large;
+  // A transparent border instead of padding: the scrollbar is drawn inside the border, so it stays clear of the
+  // rounded corners, and the background still fills the border
+  padding: 0;
+  border: $panel-inset solid transparent;
+  border-top-width: $panel-inset-vertical;
+  border-bottom-width: $panel-inset-vertical;
   background-color: $black-04;
   border-radius: 25px !important;
+  // The app's scrollbar, like the pickers' menus and the player dialog
+  scrollbar-width: thin;
+  scrollbar-color: $gray-01 transparent;
+
+  .mat-mdc-option {
+    border-radius: 12px;
+  }
 }
 
 .mdc-list-item--selected .mdc-list-item__primary-text {

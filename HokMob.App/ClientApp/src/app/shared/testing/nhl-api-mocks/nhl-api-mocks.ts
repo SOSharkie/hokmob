@@ -77,6 +77,8 @@ import playoffBracket2021 from './playoff-bracket-2021.json';
 import playoffBracket2020 from './playoff-bracket-2020.json';
 import playoffBracket2027 from './playoff-bracket-2027.json';
 import searchPlayerMac from './search-player-mac.json';
+import searchPlayerMakar from './search-player-makar.json';
+import searchPlayerIndex from './search-player-index.json';
 import playerStats8477934 from './player-stats-8477934-skater.json';
 import playerStats8477964 from './player-stats-8477964-skater.json';
 import playerStats8477496 from './player-stats-8477496-skater.json';
@@ -98,6 +100,7 @@ import {
 import seasonDates from './seasons-2026-09-16.json';
 import {GoalieStatsLeaders, SkaterStatsLeaders} from "@shared/models/nhl-web-api/stats-leaders.model";
 import {PlayerSearchResult} from "@shared/models/nhl-web-api/player-search.model";
+import {PlayerSearchIndexResponse} from "@shared/models/nhl-web-api/player-search-index.model";
 import {PlayerStats} from "@shared/models/nhl-stats-api/player-stats.model";
 import {HitsAndShotsLeaders} from "@shared/models/nhl-stats-api/leaders.model";
 import {TeamStatsResponse} from "@shared/models/nhl-stats-api/team-stats.model";
@@ -470,6 +473,24 @@ export function mockSeasonPlayersGoalieSavePctg(): SeasonPlayersResponse {
  */
 export function mockPlayerSearchResults(): PlayerSearchResult[] {
   return copy(searchPlayerMac);
+}
+
+/**
+ * search.d3.nhle.com/api/v1/search/player?q=makar&limit=10&active=true, captured on 2026-12-01: 4 players, with Taylor
+ * Makar before Cale Makar.
+ */
+export function mockPlayerSearchMakarResults(): PlayerSearchResult[] {
+  return copy(searchPlayerMakar);
+}
+
+/**
+ * /api/nhl-search/players, the header search's player index, captured on 2026-12-01 from a running app and trimmed to
+ * 62 of its 1,035 players: the 30 with the highest star score (Connor McDavid, 62, is first) and those named Hughes,
+ * Makar, Mac..., Connor, Tkachuk, O'Reilly and a few more. Matt Duchene, Mackenzie MacEachern, Kurtis MacDermid,
+ * Cameron Hughes, Connor Mackey and Connor Clattenburg played last season but not this one (current is false).
+ */
+export function mockPlayerSearchIndex(): PlayerSearchIndexResponse {
+  return copy(searchPlayerIndex);
 }
 
 /** Players with a captured /api/nhl-stats/player/{id} response. */
