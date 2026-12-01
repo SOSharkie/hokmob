@@ -1,5 +1,6 @@
 using HokMob.App.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace HokMob.App.Controllers
 {
@@ -8,10 +9,17 @@ namespace HokMob.App.Controllers
     /// </summary>
     [ApiController]
     [Route("api/nst")]
+    [EnableRateLimiting(RateLimits.Expensive)]
     public class NaturalStatTrickController : ControllerBase
     {
         /// <summary>The first season NST has games for.</summary>
         private const int FirstSeasonStartYear = 2007;
+
+        /// <summary>
+        /// The highest regular season game number: 1,312 games for 32 teams playing 82, with room for a longer season or
+        /// another team.
+        /// </summary>
+        private const int MaxRegularSeasonGame = 1400;
 
         private readonly NaturalStatTrickClient _naturalStatTrickClient;
 
@@ -29,16 +37,14 @@ namespace HokMob.App.Controllers
         /// </summary>
         /// <param name="gameId">The NHL game ID of a regular season or playoff game, like 2026020110.</param>
         [HttpGet("game/{gameId:long}")]
-        public async Task<IActionResult> GetGameStats(long gameId)
+        public async Task<IActionResult> GetGameStats(long gameId, CancellationToken cancellationToken)
         {
-            var startYear = gameId / 1_000_000;
-            var gameType = gameId / 10_000 % 100;
-            if (startYear < FirstSeasonStartYear || startYear > DateTime.UtcNow.Year || gameType is not (2 or 3))
+            if (!IsValidGameId(gameId))
             {
                 return BadRequest();
             }
 
-            var result = await _naturalStatTrickClient.GetGameStatsAsync(gameId);
+            var result = await _naturalStatTrickClient.GetGameStatsAsync(gameId, cancellationToken);
             return result.Status switch
             {
                 NstLookupStatus.Found => Ok(result.Stats),
@@ -95,6 +101,32 @@ namespace HokMob.App.Controllers
                 NstLookupStatus.NotFound => NotFound(),
                 _ => StatusCode(StatusCodes.Status503ServiceUnavailable)
             };
+        }
+
+        /// <summary>
+        /// Whether a game ID is one a regular season or playoff game can have, like 2026020110 or 2025030417, from 2007-08
+        /// on: a regular season game's number is 1 to MaxRegularSeasonGame, and a playoff game's is 0, the round (1-4),
+        /// the series (1-8) and the game (1-7). Each game NST is asked for costs 10 of its tokens, so made up IDs are
+        /// refused before they get that far.
+        /// </summary>
+        public static bool IsValidGameId(long gameId)
+        {
+            var startYear = gameId / 1_000_000;
+            if (startYear < FirstSeasonStartYear || startYear > DateTime.UtcNow.Year)
+            {
+                return false;
+            }
+
+            var gameType = gameId / 10_000 % 100;
+            var number = gameId % 10_000;
+            if (gameType == 2)
+            {
+                return number is >= 1 and <= MaxRegularSeasonGame;
+            }
+            var round = number / 100;
+            var series = number / 10 % 10;
+            var game = number % 10;
+            return gameType == 3 && round is >= 1 and <= 4 && series is >= 1 and <= 8 && game is >= 1 and <= 7;
         }
 
         /// <summary>Whether a season ID is one NST can have, like 20262027: from 2007-08 to this year's.</summary>

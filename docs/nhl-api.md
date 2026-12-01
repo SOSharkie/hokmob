@@ -189,7 +189,8 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
 `team` search returns nothing): `playerId`, `name`, `positionCode`, `teamId`, `teamAbbrev`, `lastTeamAbbrev`,
 `lastSeasonId`, `sweaterNumber` and `active`. It allows CORS, but still goes through the backend so there's one
 convention, popular queries are cached, and a CORS change can't break the site. `NhlSearchController` forwards only
-allowlisted query parameters.
+allowlisted query parameters, and refuses a search text longer than 50 characters (400); the header's search box stops
+at 50.
 
 It has no typo tolerance ("mcdavd" finds nothing), and ranks poorly: "makar" lists Taylor Makar before Cale Makar, and
 "connor mc" adds Connor Bedard. So the header search matches and ranks players itself, from a player index:
@@ -242,7 +243,8 @@ upstream returns 502 rather than a partial answer.
 
 `NaturalStatTrickClient` keeps a game NST marks final with a 24-hour sliding expiration, and anything else (a game
 in progress, or no stats yet) for 3 minutes, or 10 once the key's standard tokens are below half. It keeps a season's
-team game logs and its skaters for an hour, and a failed one for 5 minutes. See [Natural Stat Trick](#natural-stat-trick)
+team game logs and its skaters for an hour (a day for a past season, which no longer changes), and a failed one for 5
+minutes. See [Natural Stat Trick](#natural-stat-trick)
 for why. `NaturalStatTrickService.getPlayers` keeps a season's skaters 5 minutes in the browser, like
 `NhlStatsApiService.getLeaguePlayers`.
 
@@ -260,6 +262,32 @@ from their edge. `NhlApiClient` keeps the scoreboard up through it (the reasonin
   intended bound; the client recovers on its next refresh.
 - **Errors are JSON:** `NhlController` never passes an upstream error body through. Any status of 400 or more comes
   back as `{"status": <code>, "error": "The NHL API request failed."}`.
+
+## Rate limits and request validation
+
+The backend is public and holds no user data, so what it protects is availability: one client mustn't be able to make
+it flood the NHL's APIs (which could get the server's address blocked) or spend Natural Stat Trick's tokens.
+
+- **Per visitor limits** (`RateLimits`, ASP.NET Core's rate limiter): every `/api` request takes a token from the
+  visitor's bucket (120 at once, 240 a minute), and the endpoints that fan out upstream or cost NST tokens
+  (`/api/nst/*`, and `/api/nhl-stats/player`, `league-players`, `team-games` and `draft`) also count against 30 a minute.
+  Past either the backend answers 429 with a `Retry-After`, which the services treat like any failed request. Static
+  files aren't limited. A visitor is an IPv4 address or an IPv6 /64.
+- **The visitor's address** is the last value of `X-Forwarded-For`, which App Service's front end appends (anything a
+  client puts before it is ignored). Putting a CDN in front of App Service would make every visitor of one CDN edge
+  share a bucket, so `RateLimits.AddApiRateLimits` would then need the CDN's client IP header.
+- **`/api/nhl` paths:** each segment must match `[A-Za-z0-9_-][A-Za-z0-9._-]*`, so a backslash or dot segment, which
+  HttpClient would resolve to a path outside the allowed roots, answers 404. The query string is rebuilt rather than
+  forwarded: only the leaders roots take one (`limit` 1-100 and `categories`), and anything else is dropped, so a made
+  up parameter can't skip the cache (whose key includes it).
+- **Seasons** are refused past next year's (400), and NST's game IDs must be a real regular season number (1-1400) or
+  playoff number (round 1-4, series 1-8, game 1-7). See [Natural Stat Trick](#natural-stat-trick) for its budget.
+- **Paged stats reports** (team games, league players) are read once for concurrent callers, like api-web's URLs, so a
+  burst of visitors before the cache fills doesn't read a season's 160 pages each.
+- **Response headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` and a
+  `Content-Security-Policy` of `frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'`, on
+  every response the backend sends, and HSTS for a year. A CSP that also restricts scripts and styles would need the
+  production build's inline critical CSS handler allowed first.
 
 ## Rating colors
 
@@ -1099,7 +1127,16 @@ so the client:
 - shares one request among concurrent visitors of the same game,
 - pauses all requests for 5 minutes once either pool drops below 100 tokens, or when NST answers 401, 403 or 429, and
   answers 503 meanwhile (cached games are still served),
-- only accepts regular season and playoff game IDs from 2007-08 on.
+- only accepts regular season and playoff game IDs from 2007-08 on, with a real game number (1-1400, or a playoff
+  round, series and game),
+- looks a game that isn't cached up on api-web's `gamecenter/{id}/landing` first (the game page has just loaded it, so
+  it's usually cached): a game api-web doesn't have, or that hasn't started (`FUT`, `PRE`), is a 404 without asking NST,
+- fetches a game played in the last 2 days whenever it's asked for, but older games share 30 pages an hour across all
+  visitors (300 tokens), and answer 503 once those are spent. Anyone can list game IDs, so without this, asking for a
+  few hundred old games would spend the tokens live games and the season pages need. A game api-web can't be asked
+  about counts as older,
+- keeps a past season's team game logs and skaters for a day instead of an hour, so asking for every season costs
+  their pages once a day.
 
 **The page.** `game.php?season=20262027&game=20010` for game 2026020010: the game ID without the season's first
 year. The stats are tables found by ID, with the home team first:

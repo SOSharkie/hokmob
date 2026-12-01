@@ -16,6 +16,12 @@ namespace HokMob.App.Controllers
     {
         private const int MaxLimit = 20;
 
+        /// <summary>
+        /// The longest search text: longer than any player's full name. Each new text is a call to the NHL's search, so
+        /// it's kept short of anything that would only fill the cache.
+        /// </summary>
+        private const int MaxQueryLength = 50;
+
         private const string DefaultCulture = "en-us";
 
         private static readonly Regex CulturePattern = new("^[a-zA-Z]{2}-[a-zA-Z]{2}$", RegexOptions.Compiled);
@@ -52,7 +58,7 @@ namespace HokMob.App.Controllers
         /// <summary>
         /// Searches players by name.
         /// </summary>
-        /// <param name="q">The search text. Required.</param>
+        /// <param name="q">The search text, up to MaxQueryLength characters. Required.</param>
         /// <param name="limit">The maximum number of results, capped at 20.</param>
         /// <param name="active">Whether to only return active players.</param>
         /// <param name="culture">The culture, like "en-us". Only a language-region code is accepted.</param>
@@ -61,7 +67,7 @@ namespace HokMob.App.Controllers
             CancellationToken cancellationToken)
         {
             var query = q?.Trim();
-            if (string.IsNullOrEmpty(query))
+            if (string.IsNullOrEmpty(query) || query.Length > MaxQueryLength)
             {
                 return BadRequest();
             }

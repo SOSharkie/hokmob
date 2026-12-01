@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Caching.Memory;
@@ -40,6 +41,13 @@ namespace HokMob.App.Services
         private const int MaxPagedAttempts = 3;
 
         private static readonly SemaphoreSlim PageRequests = new(MaxConcurrentPages);
+
+        /// <summary>
+        /// The paged report read in flight for each query, so concurrent callers share one: a full season of team games
+        /// is about 160 pages, and without this every visitor opening the teams page before it's cached would read all
+        /// of them again. Static and Lazy for the same reasons as NhlApiClient.InFlightRequests.
+        /// </summary>
+        private static readonly ConcurrentDictionary<string, Lazy<Task<List<JsonObject>?>>> InFlightPagedReports = new();
 
         private readonly HttpClient _httpClient;
         private readonly IMemoryCache _cache;
@@ -94,7 +102,8 @@ namespace HokMob.App.Services
         /// <summary>
         /// Gets every row of a stats API report that can have more than PageSize rows, page by page in the given
         /// order, which must be unique per row (like game and team ID) so the pages don't overlap. Returns null when a
-        /// page fails, when the query reaches RowCap, or when the rows keep changing while they're read. The rows are cached for 5 minutes as a whole.
+        /// page fails, when the query reaches RowCap, or when the rows keep changing while they're read. The rows are cached for 5 minutes as a whole,
+        /// and concurrent callers of the same query share one read.
         /// </summary>
         /// <param name="report">The report path, like "team/summary".</param>
         /// <param name="parameters">The query parameters, like cayenneExp, without limit, start or sort.</param>
@@ -117,6 +126,27 @@ namespace HokMob.App.Services
                 return CopyRows(cached);
             }
 
+            var fetch = InFlightPagedReports.GetOrAdd(cacheKey, _ => new Lazy<Task<List<JsonObject>?>>(
+                () => FetchAllRowsAsync(baseUrl, cacheKey), LazyThreadSafetyMode.ExecutionAndPublication));
+            try
+            {
+                var rows = await fetch.Value;
+                return rows == null ? null : CopyRows(rows);
+            }
+            finally
+            {
+                InFlightPagedReports.TryRemove(new KeyValuePair<string, Lazy<Task<List<JsonObject>?>>>(cacheKey, fetch));
+            }
+        }
+
+        /// <summary>
+        /// Reads every page of a paged report and caches the rows (see GetAllReportRowsAsync), or returns null. Every
+        /// caller waiting on this query shares this call, so it takes no caller's cancellation token; HttpClient.Timeout
+        /// bounds each page instead. The rows it returns are the cached ones, which callers copy.
+        /// </summary>
+        private async Task<List<JsonObject>?> FetchAllRowsAsync(string baseUrl, string cacheKey)
+        {
+            var cancellationToken = CancellationToken.None;
             for (var attempt = 1; attempt <= MaxPagedAttempts; attempt++)
             {
                 var first = await FetchPagedAsync(baseUrl, 0, cancellationToken);
@@ -147,7 +177,7 @@ namespace HokMob.App.Services
                         AbsoluteExpirationRelativeToNow = CacheDuration,
                         Size = allPages.Sum(page => page.Size)
                     });
-                    return CopyRows(rows);
+                    return rows;
                 }
                 _logger.LogInformation("NHL stats API rows changed while paging {Url} (attempt {Attempt})", baseUrl, attempt);
             }
