@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using HokMob.App.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace HokMob.App.Controllers
 {
@@ -70,6 +71,7 @@ namespace HokMob.App.Controllers
         /// <param name="id">The NHL player ID.</param>
         /// <param name="position">"skater" (the default) or "goalie", from the player landing's position.</param>
         [HttpGet("player/{id:int}")]
+        [EnableRateLimiting(RateLimits.Expensive)]
         public async Task<IActionResult> GetPlayerStats(int id, string? position, CancellationToken cancellationToken)
         {
             if (id <= 0 || (position != null && position != "skater" && position != "goalie"))
@@ -223,6 +225,7 @@ namespace HokMob.App.Controllers
         /// <param name="gameType">2 for the regular season, 3 for the playoffs. Defaults to the regular season.</param>
         /// <param name="position">"skater" or "goalie".</param>
         [HttpGet("league-players")]
+        [EnableRateLimiting(RateLimits.Expensive)]
         public async Task<IActionResult> GetLeaguePlayers(int season, int? gameType, string? position,
             CancellationToken cancellationToken)
         {
@@ -418,6 +421,7 @@ namespace HokMob.App.Controllers
         /// <param name="season">The season ID, like 20252026.</param>
         /// <param name="gameType">2 for the regular season, 3 for the playoffs. Defaults to the regular season.</param>
         [HttpGet("team-games")]
+        [EnableRateLimiting(RateLimits.Expensive)]
         public async Task<IActionResult> GetTeamGames(int season, int? gameType, CancellationToken cancellationToken)
         {
             var teamGameType = gameType ?? 2;
@@ -594,6 +598,7 @@ namespace HokMob.App.Controllers
         /// <param name="year">The draft year, from 2006 on.</param>
         /// <param name="round">The round, 1 to 7.</param>
         [HttpGet("draft")]
+        [EnableRateLimiting(RateLimits.Expensive)]
         public async Task<IActionResult> GetDraftStats(int year, int round, CancellationToken cancellationToken)
         {
             if (year < FirstDraftYear || year > 2100 || round < 1 || round > DraftRounds)
@@ -938,11 +943,13 @@ namespace HokMob.App.Controllers
         }
 
         /// <summary>
-        /// Whether a season ID is two consecutive years, like 20252026.
+        /// Whether a season ID is two consecutive years, like 20252026, from the NHL's first season (1917-18) to next
+        /// year's, which the stats API can list before it starts.
         /// </summary>
         private static bool IsValidSeason(int season)
         {
-            return season >= 19171918 && season % 10000 - season / 10000 == 1;
+            return season >= 19171918 && season / 10000 <= DateTime.UtcNow.Year + 1 &&
+                   season % 10000 - season / 10000 == 1;
         }
 
         private static bool IsValidGameType(int gameType)

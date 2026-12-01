@@ -1,4 +1,8 @@
 using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace HokMob.App.Services
@@ -101,6 +105,34 @@ namespace HokMob.App.Services
         private static readonly TimeSpan SeasonPageCacheDuration = TimeSpan.FromHours(1);
 
         /// <summary>
+        /// How long a past season's page is kept. Its regular season is over, so the page no longer changes, and keeping
+        /// it a day means asking for every season NST has costs its pages once a day rather than once an hour.
+        /// </summary>
+        private static readonly TimeSpan PastSeasonPageCacheDuration = TimeSpan.FromHours(24);
+
+        /// <summary>
+        /// How many days back a game's page is fetched whenever it's asked for. Older games share OlderGamePagesPerHour,
+        /// so asking for many old games (anyone can list game IDs) can't spend the tokens that live and recent games,
+        /// and the season pages, need.
+        /// </summary>
+        private const int RecentGameDays = 2;
+
+        /// <summary>
+        /// How many pages of games older than RecentGameDays are fetched an hour, across every visitor: 300 of the 1800
+        /// standard tokens an hour. A final game is then kept for a day, so this only counts games nobody has opened
+        /// lately. Past it, an older game answers 503 (no xG) until the hour is up.
+        /// </summary>
+        private const int OlderGamePagesPerHour = 30;
+
+        private static readonly object OlderGameBudgetLock = new();
+
+        /// <summary>When the hour OlderGamePagesPerHour counts in started.</summary>
+        private static DateTime _olderGameWindowStart = DateTime.MinValue;
+
+        /// <summary>How many older game pages have been fetched since _olderGameWindowStart.</summary>
+        private static int _olderGamePagesInWindow;
+
+        /// <summary>
         /// How long a failed season page lookup is kept, so a page that can't be had isn't asked for again by every
         /// visitor: the power rating and the player page fall back to the NHL's stats meanwhile.
         /// </summary>
@@ -128,23 +160,29 @@ namespace HokMob.App.Services
 
         private readonly HttpClient _httpClient;
         private readonly IMemoryCache _cache;
+        private readonly NhlApiClient _nhlApiClient;
         private readonly ILogger<NaturalStatTrickClient> _logger;
         private readonly string? _key;
 
-        public NaturalStatTrickClient(HttpClient httpClient, IMemoryCache cache, IConfiguration configuration,
-            ILogger<NaturalStatTrickClient> logger)
+        public NaturalStatTrickClient(HttpClient httpClient, IMemoryCache cache, NhlApiClient nhlApiClient,
+            IConfiguration configuration, ILogger<NaturalStatTrickClient> logger)
         {
             _httpClient = httpClient;
             _cache = cache;
+            _nhlApiClient = nhlApiClient;
             _logger = logger;
             _key = configuration[KeySetting];
         }
 
         /// <summary>
-        /// Gets a game's Corsi and expected goals, from the cache when possible.
+        /// Gets a game's Corsi and expected goals, from the cache when possible. A game that isn't cached is first looked
+        /// up on api-web (the game page has just loaded it, so it's usually cached there): a game that doesn't exist or
+        /// hasn't started is NotFound without asking NST, and one older than RecentGameDays waits its turn among
+        /// OlderGamePagesPerHour.
         /// </summary>
         /// <param name="gameId">The NHL game ID, like 2026020110.</param>
-        public async Task<NstLookupResult> GetGameStatsAsync(long gameId)
+        /// <param name="cancellationToken">Cancels the api-web lookup, not a shared NST fetch.</param>
+        public async Task<NstLookupResult> GetGameStatsAsync(long gameId, CancellationToken cancellationToken = default)
         {
             var cacheKey = CacheKeyPrefix + gameId;
             if (_cache.TryGetValue(cacheKey, out NstLookupResult? cached) && cached != null)
@@ -157,8 +195,14 @@ namespace HokMob.App.Services
                 return new NstLookupResult(NstLookupStatus.Unavailable);
             }
 
+            var age = await GetGameAgeAsync(gameId, cancellationToken);
+            if (age == GameAge.NotStarted)
+            {
+                return new NstLookupResult(NstLookupStatus.NotFound);
+            }
+
             var fetch = InFlightRequests.GetOrAdd(gameId, _ => new Lazy<Task<NstLookupResult>>(
-                () => FetchAsync(gameId, cacheKey), LazyThreadSafetyMode.ExecutionAndPublication));
+                () => FetchAsync(gameId, cacheKey, age == GameAge.Recent), LazyThreadSafetyMode.ExecutionAndPublication));
             try
             {
                 return await fetch.Value;
@@ -166,6 +210,91 @@ namespace HokMob.App.Services
             finally
             {
                 InFlightRequests.TryRemove(new KeyValuePair<long, Lazy<Task<NstLookupResult>>>(gameId, fetch));
+            }
+        }
+
+        /// <summary>How long ago a game was played, for whether NST is asked for it (GetGameStatsAsync).</summary>
+        private enum GameAge
+        {
+            /// <summary>Played in the last RecentGameDays days, or being played.</summary>
+            Recent,
+            /// <summary>Played before that, or api-web couldn't say.</summary>
+            Older,
+            /// <summary>Not started yet, or not a game api-web knows.</summary>
+            NotStarted
+        }
+
+        /// <summary>
+        /// Looks a game up on api-web's gamecenter landing, which the game page loads too. A game api-web can't be asked
+        /// about counts as Older, so NST is still asked for it, within OlderGamePagesPerHour.
+        /// </summary>
+        private async Task<GameAge> GetGameAgeAsync(long gameId, CancellationToken cancellationToken)
+        {
+            NhlApiResponse response;
+            try
+            {
+                response = await _nhlApiClient.GetAsync("gamecenter/" + gameId + "/landing", "", cancellationToken);
+            }
+            catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException) &&
+                                       !cancellationToken.IsCancellationRequested)
+            {
+                return GameAge.Older;
+            }
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return GameAge.NotStarted;
+            }
+            if ((int)response.StatusCode >= 400)
+            {
+                return GameAge.Older;
+            }
+
+            JsonObject? landing;
+            try
+            {
+                landing = JsonNode.Parse(response.Content) as JsonObject;
+            }
+            catch (JsonException)
+            {
+                return GameAge.Older;
+            }
+            var gameState = landing?["gameState"] is JsonValue stateValue && stateValue.TryGetValue(out string? state)
+                ? state
+                : null;
+            if (gameState is "FUT" or "PRE")
+            {
+                return GameAge.NotStarted;
+            }
+            if (landing?["gameDate"] is JsonValue dateValue && dateValue.TryGetValue(out string? date) &&
+                DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var gameDate))
+            {
+                var today = DateOnly.FromDateTime(
+                    TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, NhlSeasonService.EasternTimeZone).DateTime);
+                return gameDate >= today.AddDays(-RecentGameDays) ? GameAge.Recent : GameAge.Older;
+            }
+            return GameAge.Older;
+        }
+
+        /// <summary>
+        /// Takes one of the hour's OlderGamePagesPerHour, or returns false when they're spent. The hour starts with the
+        /// first older game page after the last one ended.
+        /// </summary>
+        private static bool TryTakeOlderGamePage()
+        {
+            lock (OlderGameBudgetLock)
+            {
+                var now = DateTime.UtcNow;
+                if (now - _olderGameWindowStart >= TimeSpan.FromHours(1))
+                {
+                    _olderGameWindowStart = now;
+                    _olderGamePagesInWindow = 0;
+                }
+                if (_olderGamePagesInWindow >= OlderGamePagesPerHour)
+                {
+                    return false;
+                }
+                _olderGamePagesInWindow++;
+                return true;
             }
         }
 
@@ -183,8 +312,15 @@ namespace HokMob.App.Services
         /// Fetches and reads a game page, and caches the result. Every caller waiting on this game shares this call, so
         /// it takes no caller's cancellation token; HttpClient.Timeout bounds it instead.
         /// </summary>
-        private async Task<NstLookupResult> FetchAsync(long gameId, string cacheKey)
+        private async Task<NstLookupResult> FetchAsync(long gameId, string cacheKey, bool isRecent)
         {
+            if (!isRecent && !IsPaused() && !TryTakeOlderGamePage())
+            {
+                _logger.LogWarning("Natural Stat Trick's {Limit} older game pages this hour are spent, not asking for {GameId}",
+                    OlderGamePagesPerHour, gameId);
+                return new NstLookupResult(NstLookupStatus.Unavailable);
+            }
+
             var html = await GetPageAsync(GetGamePath(gameId));
             if (html == null)
             {
@@ -213,12 +349,12 @@ namespace HokMob.App.Services
         /// <summary>
         /// Gets every team's games of a regular season with their 5v5 expected goals, from NST's team game logs: one
         /// page for the whole league and season, kept for an hour (SeasonPageCacheDuration), so it costs at most 24
-        /// pages a day per season asked for.
+        /// pages a day for the current season, and one for a past season (PastSeasonPageCacheDuration).
         /// </summary>
         /// <param name="season">The season ID, like 20262027.</param>
         public Task<NstTeamGamesResult> GetTeamGamesAsync(int season)
         {
-            return GetSeasonPageAsync(TeamGamesCacheKeyPrefix + season, GetTeamGamesPath(season), html =>
+            return GetSeasonPageAsync(season, TeamGamesCacheKeyPrefix + season, GetTeamGamesPath(season), html =>
             {
                 var games = NaturalStatTrickTeamGamesParser.Parse(season, html);
                 return games == null
@@ -249,14 +385,14 @@ namespace HokMob.App.Services
         /// <param name="season">The season ID, like 20262027.</param>
         public async Task<NstPlayersResult> GetPlayersAsync(int season)
         {
-            var individual = GetSeasonPageAsync(PlayersCacheKeyPrefix + season, GetPlayersPath(season), html =>
+            var individual = GetSeasonPageAsync(season, PlayersCacheKeyPrefix + season, GetPlayersPath(season), html =>
             {
                 var players = NaturalStatTrickPlayersParser.Parse(season, html);
                 return players == null
                     ? new NstPlayersResult(NstLookupStatus.NotFound)
                     : new NstPlayersResult(NstLookupStatus.Found, players);
             }, new NstPlayersResult(NstLookupStatus.Unavailable), CachedPlayersSize);
-            var onIce = GetSeasonPageAsync(PlayersOnIceCacheKeyPrefix + season, GetPlayersOnIcePath(season), html =>
+            var onIce = GetSeasonPageAsync(season, PlayersOnIceCacheKeyPrefix + season, GetPlayersOnIcePath(season), html =>
             {
                 var stats = NaturalStatTrickPlayersParser.ParseOnIce(html);
                 return stats == null
@@ -296,15 +432,16 @@ namespace HokMob.App.Services
         }
 
         /// <summary>
-        /// Gets a whole season's page, from the cache when possible: kept for an hour once read, or 5 minutes when it
-        /// couldn't be had. Concurrent visitors share one fetch.
+        /// Gets a whole season's page, from the cache when possible: kept for an hour once read (a day for a past
+        /// season), or 5 minutes when it couldn't be had. Concurrent visitors share one fetch.
         /// </summary>
+        /// <param name="season">The season ID, like 20262027.</param>
         /// <param name="cacheKey">The page's cache key, which also keys the fetch in flight.</param>
         /// <param name="path">The page's path.</param>
         /// <param name="parse">Reads the page into the result.</param>
         /// <param name="unavailable">The result when the page can't be had.</param>
         /// <param name="size">The size the result counts for against the memory cache limit.</param>
-        private async Task<TResult> GetSeasonPageAsync<TResult>(string cacheKey, string path,
+        private async Task<TResult> GetSeasonPageAsync<TResult>(int season, string cacheKey, string path,
             Func<string, TResult> parse, TResult unavailable, long size) where TResult : class
         {
             if (_cache.TryGetValue(cacheKey, out TResult? cached) && cached != null)
@@ -318,7 +455,7 @@ namespace HokMob.App.Services
             }
 
             var fetch = InFlightSeasonPages.GetOrAdd(cacheKey, _ => new Lazy<Task<object>>(
-                async () => await FetchSeasonPageAsync(cacheKey, path, parse, unavailable, size),
+                async () => await FetchSeasonPageAsync(season, cacheKey, path, parse, unavailable, size),
                 LazyThreadSafetyMode.ExecutionAndPublication));
             try
             {
@@ -334,7 +471,7 @@ namespace HokMob.App.Services
         /// Fetches and reads a season page, and caches the result, or the failure for a few minutes. Every caller
         /// waiting on the page shares this call, so it takes no caller's cancellation token.
         /// </summary>
-        private async Task<TResult> FetchSeasonPageAsync<TResult>(string cacheKey, string path,
+        private async Task<TResult> FetchSeasonPageAsync<TResult>(int season, string cacheKey, string path,
             Func<string, TResult> parse, TResult unavailable, long size) where TResult : class
         {
             var html = await GetPageAsync(path);
@@ -352,9 +489,26 @@ namespace HokMob.App.Services
             _cache.Set(cacheKey, result, new MemoryCacheEntryOptions
             {
                 Size = size,
-                AbsoluteExpirationRelativeToNow = SeasonPageCacheDuration
+                AbsoluteExpirationRelativeToNow = IsPastSeason(season) ? PastSeasonPageCacheDuration : SeasonPageCacheDuration
             });
             return result;
+        }
+
+        /// <summary>
+        /// Whether a season is over, like 20252026 from September 2026 on: a season starts in September, and its
+        /// regular season, the only part the season pages read, is over by then.
+        /// </summary>
+        private static bool IsPastSeason(int season)
+        {
+            var today = DateTime.UtcNow;
+            var currentStartYear = today.Month >= 9 ? today.Year : today.Year - 1;
+            return season / 10000 < currentStartYear;
+        }
+
+        /// <summary>Whether requests are paused for NST's limits (Pause).</summary>
+        private static bool IsPaused()
+        {
+            return DateTime.UtcNow.Ticks < Interlocked.Read(ref _pausedUntilTicks);
         }
 
         /// <summary>
@@ -364,7 +518,7 @@ namespace HokMob.App.Services
         /// </summary>
         private async Task<string?> GetPageAsync(string path)
         {
-            if (DateTime.UtcNow.Ticks < Interlocked.Read(ref _pausedUntilTicks))
+            if (IsPaused())
             {
                 return null;
             }

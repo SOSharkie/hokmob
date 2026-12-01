@@ -52,6 +52,11 @@ describe('SearchInputComponent', () => {
     return component.filterResults.map(result => result.displayValue);
   }
 
+  it('should cap the input at the 50 characters the backend accepts', () => {
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+    expect(input.maxLength).toBe(50);
+  });
+
   it('should make no request on load', () => {
     expect(playerRequests().length).toBe(0);
     expect(component.filterResults).toEqual([]);
