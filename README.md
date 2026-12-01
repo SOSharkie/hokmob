@@ -7,12 +7,12 @@ scores, standings, game details, team and player pages, leaderboards, the playof
 publicly available NHL API data.
 
 The app has two parts:
-- **`HokMob.App/`** – ASP.NET Core (.NET 7) backend. It serves the built Angular app and proxies the NHL APIs.
+- **`HokMob.App/`** – ASP.NET Core (.NET 10) backend. It serves the built Angular app and proxies the NHL APIs.
 - **`HokMob.App/ClientApp/`** – Angular 22 frontend.
 
 ## Prerequisites
 
-- [.NET 7 SDK](https://dotnet.microsoft.com/download/dotnet/7.0) or newer
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Node.js](https://nodejs.org/) 24 and npm
 
 ## NHL API proxy
@@ -45,10 +45,10 @@ npm run dev
 
 It starts the backend on `https://localhost:7157` and an Angular dev server on plain HTTP; open
 `http://localhost:4200`. Output is prefixed with `[api]` and `[web]`, and Ctrl+C stops both. It needs no trusted dev
-certificate, and runs on a newer .NET runtime too (it sets `DOTNET_ROLL_FORWARD=Major`).
+certificate.
 
 The HTTPS route runs both from the backend project instead. It needs a trusted dev certificate
-(`dotnet dev-certs https --trust`) and, with only .NET 8+ installed, `DOTNET_ROLL_FORWARD=Major` set first:
+(`dotnet dev-certs https --trust`):
 
 ```
 cd HokMob.App
@@ -102,7 +102,7 @@ without those stats. See "Natural Stat Trick" in [`docs/nhl-api.md`](docs/nhl-ap
 ## Build
 
 Run `dotnet publish -c Release` from `HokMob.App` to build the backend and a production Angular bundle (output in
-`bin/Release/net7.0/publish`). Pushing to `master` runs the same publish and deploys it to Azure. To build only the
+`bin/Release/net10.0/publish`). Pushing to `master` runs the same publish and deploys it to Azure. To build only the
 Angular app, run `ng build` from `HokMob.App/ClientApp`; the artifacts land in `dist/`.
 
 New Angular code is scaffolded from `HokMob.App/ClientApp` with `ng generate component <name>` (or `directive`,

@@ -1,6 +1,6 @@
 # HokMob
 
-Hockey stats site (like Fotmob, for the NHL). `HokMob.App/` is an ASP.NET Core (.NET 7) backend that serves the Angular
+Hockey stats site (like Fotmob, for the NHL). `HokMob.App/` is an ASP.NET Core (.NET 10) backend that serves the Angular
 app and proxies the NHL API. `HokMob.App/ClientApp/` is the Angular 22 frontend (Angular Material, dayjs, chart.js).
 
 ## NHL APIs
@@ -116,7 +116,7 @@ A request to one of them is a regression.
 
 - Start the backend and frontend together from `HokMob.App/ClientApp` with `npm run dev`, then open
   `http://localhost:4200`. The backend runs on `https://localhost:7157`, and `/api` is proxied via `proxy.conf.js`.
-  It sets `DOTNET_ROLL_FORWARD=Major`, so a newer .NET runtime works.
+  It needs the .NET 10 SDK.
 - In Claude Code, start it with the Browser pane's `preview_start` using the `hokmob` config in `.claude/launch.json`.
   Don't start dev servers from Bash. The first start takes ~20s; wait before navigating, or reload.
 - **If port 4200 is already in use when you start, the user is running the app themselves.** Navigate the Browser

@@ -72,8 +72,6 @@ start('api', 'dotnet', ['run', '--no-launch-profile'], {
     ASPNETCORE_URLS: `https://localhost:${backendHttpsPort};http://localhost:${backendHttpPort}`,
     // Don't start the SPA proxy, which would launch a second (HTTPS) Angular dev server
     ASPNETCORE_HOSTINGSTARTUPASSEMBLIES: '',
-    // The project targets net7.0; allow running on a newer installed runtime
-    DOTNET_ROLL_FORWARD: process.env.DOTNET_ROLL_FORWARD ?? 'Major',
   },
 });
 
