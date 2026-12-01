@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace HokMob.App.Controllers
 {
     /// <summary>
-    /// Player search for the header search box.
+    /// Player search for the header search box: the player index the browser ranks itself, and the NHL's player
+    /// search for the players it doesn't have.
     /// Example: GET /api/nhl-search/player?q=mac -> https://search.d3.nhle.com/api/v1/search/player?...
     /// Only the query parameters below are forwarded; everything else the client sends is dropped.
     /// </summary>
@@ -20,12 +21,32 @@ namespace HokMob.App.Controllers
         private static readonly Regex CulturePattern = new("^[a-zA-Z]{2}-[a-zA-Z]{2}$", RegexOptions.Compiled);
 
         private readonly NhlSearchApiClient _nhlSearchApiClient;
+        private readonly NhlPlayerSearchIndexService _playerSearchIndexService;
         private readonly ILogger<NhlSearchController> _logger;
 
-        public NhlSearchController(NhlSearchApiClient nhlSearchApiClient, ILogger<NhlSearchController> logger)
+        public NhlSearchController(NhlSearchApiClient nhlSearchApiClient,
+            NhlPlayerSearchIndexService playerSearchIndexService, ILogger<NhlSearchController> logger)
         {
             _nhlSearchApiClient = nhlSearchApiClient;
+            _playerSearchIndexService = playerSearchIndexService;
             _logger = logger;
+        }
+
+        /// <summary>
+        /// Returns the player index the header search ranks and fuzzy matches in the browser: every NHL player of the
+        /// current and last regular season, as { season, players: { playerId, name, position, team, season, current,
+        /// score } } columns. See NhlPlayerSearchIndexService. The browser may keep it for 30 minutes.
+        /// </summary>
+        [HttpGet("players")]
+        public async Task<IActionResult> GetPlayerIndex(CancellationToken cancellationToken)
+        {
+            var json = await _playerSearchIndexService.GetIndexJsonAsync(cancellationToken);
+            if (json == null)
+            {
+                return StatusCode(StatusCodes.Status502BadGateway);
+            }
+            Response.Headers.CacheControl = "private, max-age=1800";
+            return new ContentResult {StatusCode = 200, Content = json, ContentType = "application/json"};
         }
 
         /// <summary>

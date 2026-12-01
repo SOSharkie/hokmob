@@ -21,4 +21,16 @@ export class SearchResultModel {
   public positionCode: string;
 
   public displayValue: string;
+
+  /** How well the result matches the query (SearchMatchUtils' tiers), lower being better. */
+  public matchTier: number;
+
+  /**
+   * Ranks results with equally good matches: teams first, then players of this season, then other players of the
+   * index, then the players only the NHL's player search found (NhlSearchService.rankGroups).
+   */
+  public rankGroup: number;
+
+  /** Ranks players of the same group: the index's star score, higher first. */
+  public starScore: number = 0;
 }

@@ -8,8 +8,16 @@
          spellcheck="false"
          [(ngModel)]="searchValue"
          (input)="onInput()"
+         (focus)="onFocus()"
          [matAutocomplete]="auto">
-  <mat-autocomplete #auto="matAutocomplete" [panelWidth]="panelWidth" (optionSelected)="resultSelected.emit()">
+  @if (searchValue) {
+    <button type="button" class="clear-button" aria-label="Clear search" (click)="onClearClick()">
+      <span class="clear-icon"><mat-icon fontIcon="close"></mat-icon></span>
+    </button>
+  }
+  <mat-autocomplete #auto="matAutocomplete" [panelWidth]="panelWidth" (optionSelected)="resultSelected.emit()"
+                    (opened)="onPanelOpened()" (closed)="onPanelClosed()"
+                    (optionActivated)="onOptionActivated($event)">
     @for (result of filterResults; track result) {
       <mat-option [value]="result.displayValue">
         <app-search-result

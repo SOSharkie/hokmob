@@ -34,7 +34,9 @@ A request to one of them is a regression.
 - `HokMob.App/Services/NhlApiClient.cs`: HTTP client with in-memory caching per path root. `NhlSeasonService` gives it
   the current season, for caching settled score days.
 - `HokMob.App/Controllers/NhlSearchController.cs`: `/api/nhl-search/player?q=…` → the player search
-  (`NhlSearchApiClient`). Only allowlisted query parameters are forwarded.
+  (`NhlSearchApiClient`). Only allowlisted query parameters are forwarded. `/api/nhl-search/players` is the header
+  search's player index (`NhlPlayerSearchIndexService`), which the browser fuzzy matches and ranks with
+  `SearchMatchUtils` (see "Player search" in `docs/nhl-api.md`).
 - `HokMob.App/Controllers/NhlStatsController.cs`: `/api/nhl-stats/player/{id}`, `/leaders`, `/season-players`,
   `/team-players?teamId=&season=&gameType=`, `/teams`, `/team-games?season=&gameType=` (every team's games, for the
   power rating), `/league-players?season=&gameType=&position=skater|goalie` (every player's season row, as columns,

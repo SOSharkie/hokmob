@@ -7,8 +7,8 @@ expected goals and Corsi from Natural Stat Trick. All of them are called through
 | API | Host | Proxy | Used for |
 |---|---|---|---|
 | api-web | `api-web.nhle.com/v1` | `/api/nhl/<path>` | live, game, team, schedule, standings, playoff, draft and leader data, and NHL EDGE's tracking stats (see [NHL EDGE](#nhl-edge)) |
-| Stats API | `api.nhle.com/stats/rest/en` | `/api/nhl-stats/*` | per-season and per-game player stats, every player's season (for percentiles), team season stats, hits and shots leaders, season dates, draft career stats |
-| Player search | `search.d3.nhle.com` | `/api/nhl-search/player` | header search |
+| Stats API | `api.nhle.com/stats/rest/en` | `/api/nhl-stats/*`, `/api/nhl-search/players` | per-season and per-game player stats, the header search's player index, every player's season (for percentiles), team season stats, hits and shots leaders, season dates, draft career stats |
+| Player search | `search.d3.nhle.com` | `/api/nhl-search/player` | header search, for the players the player index doesn't have |
 | Natural Stat Trick | `data.naturalstattrick.com` | `/api/nst/game/{gameId}`, `/api/nst/team-games?season=`, `/api/nst/players?season=` | a live or finished game's expected goals (xG) and Corsi, for teams and skaters, every team's xG in each game of a season, for the power rating, and every skater's season stats the NHL doesn't have, for the player page (see [Natural Stat Trick](#natural-stat-trick)) |
 
 Reference: [Zmalski/NHL-API-Reference](https://github.com/Zmalski/NHL-API-Reference/blob/main/README.md). It documents
@@ -52,7 +52,7 @@ syntax or the response fields, so those are written down below (its WADL is at
 | Standings | `standings/now` |
 | Teams | `standings/now` (for the season ID), `/api/nhl-stats/teams?season=&gameType=2`, `/api/nhl-stats/team-games?season=&gameType=2` and `/api/nst/team-games?season=` (see [Teams page](#teams-page)) |
 | Draft | `draft/picks/{year}/{round}` (or `draft/picks/now`), `/api/nhl-stats/draft?year=&round=` — see [`draft-page.md`](draft-page.md) |
-| Header search | `/api/nhl-search/player?q=…`; teams come from `NhlTeamUtils`, with no request |
+| Header search | `/api/nhl-search/players` once (the player index), then `/api/nhl-search/player?q=…` only when the index can't fill the results; teams come from `NhlTeamUtils`, with no request (see [Player search](#player-search)) |
 | Players | `assets/history/{season}-{gameType}.json`, a static file generated from the stats API (see [History data](#history-data)), with no NHL API request |
 | Trends | The newest season's `assets/history/{season}-2.json`, with no NHL API request (see [Trends page](#trends-page)) |
 
@@ -191,6 +191,33 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
 convention, popular queries are cached, and a CORS change can't break the site. `NhlSearchController` forwards only
 allowlisted query parameters.
 
+It has no typo tolerance ("mcdavd" finds nothing), and ranks poorly: "makar" lists Taylor Makar before Cale Makar, and
+"connor mc" adds Connor Bedard. So the header search matches and ranks players itself, from a player index:
+
+- **The index:** `/api/nhl-search/players` (`NhlPlayerSearchIndexService`) is every player of the current and last
+  regular season from the stats API's `skater/bios` and `goalie/bios` (about 20 pages of 100 rows), minus last
+  season's players without a team today (retired or unsigned). The bios have `currentTeamAbbrev`, the player's team
+  today, which a traded player's season rows don't. It's columns of `playerId`, `name`, `position`, `team`, `season`
+  (the latest season played, for the headshot), `current` (played this season, or everyone before the season's first
+  game) and `score`, about 1,000 players and 56 KB. The backend keeps it for 6 hours and builds it once for concurrent
+  misses (about a second cold), and the browser may keep it for 30 minutes.
+- **Star score:** a skater's points this season, or a goalie's wins times 2, padded with last season's points (or
+  wins) per game for the games the season is short of 20, so the stars still come first in October.
+- **Matching** (`SearchMatchUtils`): ignores case, accents and punctuation ("stutzle", "oreilly"); every query word has
+  to match a name word: whole or started (tier 0), inside a word from 3 letters (tier 1), or with one typo (a wrong,
+  missing, extra or swapped letter) from 4 letters, in the start of a word from 5, and two typos from 8 (tiers 2 and 3).
+  A query without its spaces matches the name's words run together ("connormcdavid"). Teams match the same way, on
+  their full, place and team names and abbreviation ("pengiuns").
+- **Ranking** (`NhlSearchService.rankResults`): best tier first, then teams, this season's players, last season's,
+  and the players only the player search found, then the star score.
+- **Requests:** `SearchInputComponent` loads the index when the box gets the focus, and shows the teams and index
+  players of each change right away. 500ms after the last change it asks the player search only when fewer than 10
+  local results are whole or started words, which leaves prospects and call-ups who haven't played. A result of the
+  player search that `SearchMatchUtils` doesn't match is dropped. Without the index, the player search is used alone,
+  as before: while it's still loading (a cold build can take seconds on a slow connection, and the search doesn't
+  wait for it; the results are ranked again once it arrives), and after a failed load, which is retried a minute
+  later.
+
 ## Caching
 
 `NhlApiClient` caches each api-web response in memory per path root, so many visitors share one upstream request:
@@ -209,7 +236,8 @@ corrections, highlight clips and three stars). The client mirrors these rules fo
 (`GameDayCacheUtils`, used by `NhlGameService`): a settled day is kept until the season changes, a future day for 30
 minutes, and today, live games and unsettled days are always refetched.
 
-`NhlStatsApiClient` and `NhlSearchApiClient` cache each upstream URL for 5 minutes. A stats endpoint that can't reach
+`NhlStatsApiClient` and `NhlSearchApiClient` cache each upstream URL for 5 minutes, and `NhlPlayerSearchIndexService`
+the header search's player index for 6 hours. A stats endpoint that can't reach
 upstream returns 502 rather than a partial answer.
 
 `NaturalStatTrickClient` keeps a game NST marks final with a 24-hour sliding expiration, and anything else (a game

@@ -12,6 +12,7 @@ builder.Services.AddMemoryCache(options =>
     options.SizeLimit = 150 * 1024 * 1024;
 });
 builder.Services.AddScoped<NhlSeasonService>();
+builder.Services.AddScoped<NhlPlayerSearchIndexService>();
 builder.Services.AddHttpClient<NhlApiClient>(client =>
 {
     client.BaseAddress = new Uri(NhlApiClient.BaseUrl);
