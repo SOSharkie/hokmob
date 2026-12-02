@@ -22,11 +22,10 @@
 const fs = require('fs');
 const path = require('path');
 const {getAllRows} = require('./stats-api-pages');
+const {getSeasonGames, finalGameState} = require('./nhl-season-games');
 
 const playByPlayUrl = id => `https://api-web.nhle.com/v1/gamecenter/${id}/play-by-play`;
 const statsUrl = 'https://api.nhle.com/stats/rest/en/';
-/** The stats API's gameStateId of a finished game. */
-const finalGameState = 7;
 /** Milliseconds between play-by-play requests: where it starts, and how far it speeds up and slows down. */
 const startInterval = 1100;
 const minInterval = 700;
@@ -115,7 +114,7 @@ async function statsPage(url) {
 
 /** The season's finished regular season games, by date. */
 async function finishedGames(season) {
-  const games = await statsRows('game', `season=${season} and gameType=2`, false, ['id']);
+  const games = await getSeasonGames(season, 2);
   return games.filter(game => game.gameStateId === finalGameState)
     .sort((a, b) => a.gameDate < b.gameDate ? -1 : a.gameDate > b.gameDate ? 1 : a.id - b.id);
 }
