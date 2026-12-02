@@ -20,8 +20,9 @@ From the repo root:
 node .claude/skills/update-history-season/scripts/season-status.js
 ```
 
-It finds the file that is still in progress (or takes `[season] [gameType]`), asks the stats API for the season's
-final games, and ends with `STATUS=...`:
+It finds the file that is still in progress (or takes `[season] [gameType]`), reads the season's games from api-web's
+weekly schedule (`HokMob.App/ClientApp/nhl-season-games.js`, about 30 seconds; the stats API's `game` report no
+longer lists a season), and ends with `STATUS=...`:
 
 - **`up-to-date`**: the file already has every final game. Stop here and tell the user the date it runs through, and
   when tonight's games will count (once they're final). Rebuilding anyway only changes the `generated` date.

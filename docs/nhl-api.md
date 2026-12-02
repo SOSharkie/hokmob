@@ -180,7 +180,7 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
 | `team/summaryshooting` | 5v5 shot attempts: `satFor`, `satAgainst` (Corsi), `usatFor`, `usatAgainst` (Fenwick), and `shots5v5` (shots on goal) |
 | `team/powerplay`, `team/penaltykill` | `powerPlayGoalsFor`, `ppOpportunities`, `shGoalsAgainst`; `ppGoalsAgainst`, `timesShorthanded`, `shGoalsFor` |
 | `team/goalsforbystrength`, `team/goalsagainstbystrength` | `goalsFor5On5`, `goalsAgainst5On5`. A team that scored no goals has **no `goalsforbystrength` row** for that game (113 games in 2025-26), or, since 2026-11, a row with a null `gameId` and null counts |
-| `game` | `homeTeamId`, `visitingTeamId`, `homeScore`, `visitingScore`, `gameStateId`, `gameType`, `gameDate`, `easternStartTime` |
+| `game` | `homeTeamId`, `visitingTeamId`, `homeScore`, `visitingScore`, `gameStateId`, `gameType`, `gameDate`, `easternStartTime`. **Since 2026-12 it only answers one game** (`cayenneExp=id=2026020001`): any other filter, or none, is HTTP 400 `{"message":"Invalid filter"}`, so a season's games come from api-web's schedule (see [History data](#history-data)) |
 | `season` | `id`, `formattedSeasonId`, `preseasonStartdate`, `startDate`, `regularSeasonEndDate`, `endDate`, `numberOfGames` |
 
 ## Player search
@@ -930,6 +930,13 @@ file holds the rating's inputs, not ratings, so a formula change shows up on the
   unfinished games, and holds the day of its last final game. With it, the page says "Season in progress, through
   November 5", and the leaderboard's 20 game minimum becomes the same share of the games played so far, from the most
   games any team has played (`SeasonRatingStatsUtils.getMinGames`): 5 games when the most is 18.
+- **The game list:** the scripts (`build-season-data.js`, `build-edge-data.js`, `build-play-by-play.js` and the
+  update-history-season skill's `season-status.js`) read a season's games with `nhl-season-games.js`, from api-web's
+  `schedule/{date}` a week at a time, from the stats API `season` row's `startDate` to its `regularSeasonEndDate` (the
+  playoffs run on to `endDate`): about 30 requests, paced at one a second, so 30 to 45 seconds a season. Its rows keep
+  the stats API `game` report's names (`gameDate`, `homeTeamId`, `visitingTeamId`, `homeScore`, `visitingScore`), and
+  `gameStateId` maps api-web's `gameState`: `OFF` is 7, the final game whose stats are in the reports, `FINAL` 6. It
+  gave the same games, dates, teams and scores as the 2025-26 and 2026-27 files.
   `20262027-2.json` runs through 2026-11-30: 435 games, 875 players, 15,659 skater rows and 914 goalie rows, 959 KB
   (173 KB gzipped).
 - **Player page:** when the landing's featured season has a regular season file, the season card gets a fifth column:
@@ -1064,8 +1071,8 @@ copies, and don't fetch play-by-play in a loop any other way. The app's own api-
 | `{season}-2-goalie-totals.csv` | A row per goalie: the season's games, shots, saves, goals against | stats API `goalie/summary` |
 | `{season}-2-skater-bios.csv` | A row per skater: birth date, height, weight, first season, draft | stats API `skater/bios` |
 
-The game list comes from the stats API's `game?cayenneExp=season=20252026 and gameType=2` (one row per game with
-`id`, `gameDate`, `homeTeamId`, `visitingTeamId` and `gameStateId`: 7 is finished, 1 not played yet).
+The game list comes from api-web's schedule (`nhl-season-games.js`, see "The game list" in [History data](#history-data)),
+and only games with `gameStateId` 7 (`OFF`) are fetched.
 
 **A game's line** is `{ id, date, home, away, roster, plays }`: `home` and `away` are team IDs, `roster` is
 `[playerId, teamId, positionCode]` for everyone dressed (`rosterSpots`), and each play keeps these keys, absent when

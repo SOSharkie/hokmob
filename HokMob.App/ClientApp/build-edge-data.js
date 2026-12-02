@@ -21,14 +21,13 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const {getAllRows} = require('./stats-api-pages');
+const {getSeasonGames, finalGameState} = require('./nhl-season-games');
 
 const statsUrl = 'https://api.nhle.com/stats/rest/en/';
 const edgeUrl = (playerId, season) => `https://api-web.nhle.com/v1/edge/skater-detail/${playerId}/${season}/2`;
 const fileVersion = 1;
 /** EDGE's first season. */
 const firstSeason = 20212022;
-/** The stats API's gameStateId of a finished game. */
-const finalGameState = 7;
 /** Milliseconds between EDGE requests: where it starts, and how far it speeds up and slows down. */
 const startInterval = 1100;
 const minInterval = 800;
@@ -74,8 +73,7 @@ function statsRows(report, cayenneExp, sortFields) {
 
 /** The day of the season's last final regular season game, like "2026-11-23", or undefined before any. */
 async function lastFinalGameDate() {
-  const games = await getAllRows(`${statsUrl}game?cayenneExp=${encodeURIComponent(`season=${season} and gameType=2`)}`,
-      ['id'], statsPage);
+  const games = await getSeasonGames(season, 2);
   return games.filter(game => game.gameStateId === finalGameState)
       .map(game => game.gameDate.substring(0, 10))
       .sort()

@@ -15,32 +15,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const historyDir = path.resolve(__dirname, '../../../../HokMob.App/ClientApp/src/assets/history');
-const statsUrl = 'https://api.nhle.com/stats/rest/en/';
-const finalState = 7;
+const clientAppDir = path.resolve(__dirname, '../../../../HokMob.App/ClientApp');
+const historyDir = path.join(clientAppDir, 'src/assets/history');
+// The season's games come from api-web's schedule: the stats API's game report no longer lists a season
+const {getSeasonGames, finalGameState: finalState} = require(path.join(clientAppDir, 'nhl-season-games.js'));
 const futureState = 1;
-
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-/** Gets a stats API response, retrying a 429 or a network error a few times. */
-async function getJson(url) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const response = await fetch(url, {signal: AbortSignal.timeout(60000)});
-      if (response.ok) {
-        return await response.json();
-      }
-      if (response.status !== 429 || attempt >= 4) {
-        throw new Error(`HTTP ${response.status} for ${url}`);
-      }
-    } catch (error) {
-      if (attempt >= 4) {
-        throw error;
-      }
-    }
-    await sleep(5000 * attempt);
-  }
-}
 
 /** The season of a date: a season starts in September, with the preseason. */
 function seasonOf(date) {
@@ -69,8 +48,7 @@ async function main() {
   const gameType = Number(process.argv[3]) || (inProgress?.season === season ? inProgress.gameType : 2);
   const file = files.find(candidate => candidate.season === season && candidate.gameType === gameType);
 
-  const filter = encodeURIComponent(`season=${season} and gameType=${gameType}`);
-  const games = (await getJson(`${statsUrl}game?cayenneExp=${filter}`)).data;
+  const games = await getSeasonGames(season, gameType);
   const finals = games.filter(game => game.gameStateId === finalState);
   const unfinished = games.length - finals.length;
   const inPlay = games.filter(game => game.gameStateId !== finalState && game.gameStateId !== futureState);
@@ -82,7 +60,7 @@ async function main() {
       ? `File: ${file.name}, ${file.throughDate ? 'through ' + file.throughDate : 'finished'}, ${file.games} games ` +
         `(generated ${file.generated})`
       : 'File: none');
-  console.log(`Stats API: ${finals.length} final games${latestFinal ? ' through ' + latestFinal : ''}, ` +
+  console.log(`Schedule: ${finals.length} final games${latestFinal ? ' through ' + latestFinal : ''}, ` +
       `${unfinished} not final, ${inPlay.length} in play now` +
       (inPlay.length ? ` (${inPlay.map(game => game.id).join(', ')})` : ''));
 

@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const {getAllRows} = require('./stats-api-pages');
+const {getSeasonGames, finalGameState} = require('./nhl-season-games');
 
 const statsUrl = 'https://api.nhle.com/stats/rest/en/';
 const maxAttempts = 6;
@@ -198,10 +199,10 @@ async function main() {
   const seasonFilter = `seasonId=${season} and gameTypeId=${gameType}`;
 
   console.log(`Fetching the ${season} games (game type ${gameType})`);
-  const scheduledGames = (await getReport('game', {cayenneExp: `season=${season} and gameType=${gameType}`}, ['id']))
-      .sort((gameA, gameB) => gameA.id - gameB.id);
-  const gameRows = scheduledGames.filter(game => game.gameStateId === 7);
-  const unfinished = scheduledGames.filter(game => game.gameStateId !== 7);
+  // From api-web's schedule: the stats API's game report no longer lists a season (nhl-season-games.js)
+  const scheduledGames = await getSeasonGames(season, gameType);
+  const gameRows = scheduledGames.filter(game => game.gameStateId === finalGameState);
+  const unfinished = scheduledGames.filter(game => game.gameStateId !== finalGameState);
   if (gameRows.length === 0 || (unfinished.length > 0 && !partial)) {
     const examples = unfinished.slice(0, 5).map(game => game.id).join(', ');
     throw new Error(`${scheduledGames.length} games, ${unfinished.length} not final (${examples}). ` +
