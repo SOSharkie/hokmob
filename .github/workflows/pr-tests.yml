@@ -1,4 +1,5 @@
-# Runs the checks for every pull request: the Angular production build and unit tests, and the backend build.
+# Runs the checks for every pull request: the Angular production build and unit tests, and the backend build and
+# unit tests.
 # "Client tests" and "Backend build" are required status checks for merging into master (branch protection).
 
 name: PR tests
@@ -58,3 +59,7 @@ jobs:
       # A Release build compiles the C# only; npm runs just for Debug builds and publish
       - name: Build
         run: dotnet build HokMob.App/HokMob.App.csproj --configuration Release
+
+      # Release too: a Debug build of the referenced app would run npm install
+      - name: Unit tests
+        run: dotnet test HokMob.App.Tests/HokMob.App.Tests.csproj --configuration Release

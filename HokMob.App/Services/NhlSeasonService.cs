@@ -1,14 +1,13 @@
-using System.Text.Json.Nodes;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace HokMob.App.Services
 {
     /// <summary>
-    /// Works out the current NHL season on the server, the way the client's DateTimeUtils.getCurrentNhlSeason does
-    /// from /api/nhl-stats/seasons: the newest season whose first game is at most 2 weeks away or already played.
-    /// Used by NhlApiClient to decide whether a score/{date} day belongs to the current regular season, so it can be
-    /// cached long-term once it's settled. Kept separate from NhlStatsController's own /seasons endpoint so the two
-    /// don't have to agree on a cache lifetime.
+    /// Reads the two latest seasons' dates from the stats API's season report, and works out the current NHL season on
+    /// the server the way the client's DateTimeUtils.getCurrentNhlSeason does from /api/nhl-stats/seasons: the newest
+    /// season whose first game is at most 2 weeks away or already played. NhlApiClient uses the current season to decide
+    /// whether a score/{date} day belongs to the current regular season, so it can be cached long-term once it's
+    /// settled. NhlStatsController's /seasons endpoint adds each season's first playoff game to the same dates.
     /// </summary>
     public class NhlSeasonService
     {
@@ -16,7 +15,15 @@ namespace HokMob.App.Services
         /// DateTimeUtils.seasonStartLeadDays).</summary>
         private const int SeasonStartLeadDays = 14;
 
+        private const string LatestSeasonsCacheKey = "nhl:latest-seasons";
+
+        /// <summary>How long the season dates are kept. They only change when a schedule is published.</summary>
         private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(1);
+
+        /// <summary>
+        /// How long a failed lookup is kept, so every score response doesn't ask the stats API again while it's failing.
+        /// </summary>
+        private static readonly TimeSpan FailureCacheDuration = TimeSpan.FromSeconds(60);
 
         /// <summary>America/New_York, DST-aware. .NET resolves IANA IDs on Windows too (ICU-backed since .NET 6),
         /// so this works the same in Azure App Service and in CI.</summary>
@@ -32,92 +39,65 @@ namespace HokMob.App.Services
         }
 
         /// <summary>
-        /// Gets the current season ID (like 20262027), or null when the stats API call failed. Reused for an hour,
-        /// like the client's NhlStatsApiService.getSeasonDates.
+        /// Gets the dates of the two latest seasons, newest first, or null when the stats API call failed. The newest
+        /// season can be listed before any of its games are scheduled, so the one before it is included too. Reused
+        /// for an hour, and a failure for a minute.
         /// </summary>
-        public async Task<long?> GetCurrentSeasonIdAsync(CancellationToken cancellationToken)
+        public async Task<IReadOnlyList<NhlSeasonDates>?> GetLatestSeasonsAsync(CancellationToken cancellationToken)
         {
-            const string cacheKey = "nhl:current-season";
-            if (_cache.TryGetValue(cacheKey, out long? cached))
+            if (_cache.TryGetValue(LatestSeasonsCacheKey, out LatestSeasons? cached) && cached != null)
             {
-                return cached;
+                return cached.Seasons;
             }
 
-            var seasonId = await ResolveCurrentSeasonIdAsync(cancellationToken);
-            if (seasonId.HasValue)
-            {
-                // A handful of bytes; not worth counting against the response cache's size limit.
-                _cache.Set(cacheKey, seasonId, new MemoryCacheEntryOptions
-                {
-                    AbsoluteExpirationRelativeToNow = CacheDuration,
-                    Size = 0
-                });
-            }
-            return seasonId;
-        }
-
-        private async Task<long?> ResolveCurrentSeasonIdAsync(CancellationToken cancellationToken)
-        {
-            // The newest season can be listed before any of its games are scheduled, so the one before it is needed too.
-            var seasons = await _nhlStatsApiClient.GetReportAsync("season", new[]
+            var rows = await _nhlStatsApiClient.GetReportAsync("season", new[]
             {
                 new KeyValuePair<string, string>("sort", "[{\"property\":\"id\",\"direction\":\"DESC\"}]"),
                 new KeyValuePair<string, string>("limit", "2")
             }, cancellationToken);
-            var seasonIds = seasons?.Select(season => GetLongValue(season["id"])).OfType<long>().ToList();
-            if (seasonIds == null || seasonIds.Count == 0)
+            var seasons = rows?.Select(NhlSeasonDates.FromSeasonRow).OfType<NhlSeasonDates>().ToList();
+            if (seasons is {Count: 0})
+            {
+                seasons = null;
+            }
+
+            // A handful of bytes; not worth counting against the response cache's size limit.
+            _cache.Set(LatestSeasonsCacheKey, new LatestSeasons(seasons), new MemoryCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = seasons == null ? FailureCacheDuration : CacheDuration,
+                Size = 0
+            });
+            return seasons;
+        }
+
+        /// <summary>
+        /// Gets the current season ID (like 20262027), or null when the stats API call failed.
+        /// </summary>
+        public async Task<long?> GetCurrentSeasonIdAsync(CancellationToken cancellationToken)
+        {
+            var seasons = await GetLatestSeasonsAsync(cancellationToken);
+            if (seasons == null)
             {
                 return null;
             }
-
-            var firstGameDateTasks = seasonIds.Select(id => GetFirstGameDateAsync(id, cancellationToken)).ToList();
-            await Task.WhenAll(firstGameDateTasks);
-
             var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, EasternTimeZone).DateTime);
-            for (var i = 0; i < seasonIds.Count; i++)
-            {
-                if (IsOnOrAfterLeadDay(today, firstGameDateTasks[i].Result, SeasonStartLeadDays))
-                {
-                    return seasonIds[i];
-                }
-            }
-            return seasonIds[^1];
+            return GetCurrentSeason(seasons, today).Id;
         }
 
         /// <summary>
-        /// Whether a day is on or after the day that is some days before a game day, comparing calendar days.
-        /// False for a missing game day. Mirrors the client's DateTimeUtils.isOnOrAfterLeadDay.
+        /// The newest season whose first game is at most 2 weeks after a day, or already played, or else the oldest one
+        /// listed. Mirrors the client's DateTimeUtils.getCurrentNhlSeason.
         /// </summary>
-        private static bool IsOnOrAfterLeadDay(DateOnly today, string? gameDate, int leadDays)
+        /// <param name="seasons">The latest seasons, newest first; at least one.</param>
+        /// <param name="today">The Eastern day to work it out for.</param>
+        public static NhlSeasonDates GetCurrentSeason(IReadOnlyList<NhlSeasonDates> seasons, DateOnly today)
         {
-            if (string.IsNullOrEmpty(gameDate) || !DateOnly.TryParse(gameDate, out var parsed))
-            {
-                return false;
-            }
-            return today >= parsed.AddDays(-leadDays);
+            return seasons.FirstOrDefault(season =>
+                       season.FirstGameDate != null && today >= season.FirstGameDate.Value.AddDays(-SeasonStartLeadDays))
+                   ?? seasons[^1];
         }
 
-        /// <summary>
-        /// Gets the local game day of a season's first preseason (or regular season, if there's no preseason) game,
-        /// like "2026-09-19", or null when none is scheduled yet or the call fails.
-        /// </summary>
-        private async Task<string?> GetFirstGameDateAsync(long season, CancellationToken cancellationToken)
-        {
-            var games = await _nhlStatsApiClient.GetReportAsync("game", new[]
-            {
-                new KeyValuePair<string, string>("sort",
-                    "[{\"property\":\"gameDate\",\"direction\":\"ASC\"},{\"property\":\"id\",\"direction\":\"ASC\"}]"),
-                new KeyValuePair<string, string>("limit", "1"),
-                new KeyValuePair<string, string>("cayenneExp", $"season={season} and gameType in (1,2)")
-            }, cancellationToken);
-            return games?.FirstOrDefault()?["gameDate"] is JsonValue value && value.TryGetValue(out string? gameDate)
-                ? gameDate
-                : null;
-        }
-
-        private static long? GetLongValue(JsonNode? node)
-        {
-            return node is JsonValue value && value.TryGetValue(out long number) ? number : null;
-        }
+        /// <summary>A season lookup in the cache, whose Seasons are null when it failed.</summary>
+        private record LatestSeasons(IReadOnlyList<NhlSeasonDates>? Seasons);
     }
 }
