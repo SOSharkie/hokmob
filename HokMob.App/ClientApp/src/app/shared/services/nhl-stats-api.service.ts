@@ -47,13 +47,20 @@ export class NhlStatsApiService {
   /** The league players requests by season, game type and position, until they're older than leaguePlayersMaxAge. */
   private readonly leaguePlayers = new Map<string, {requestedAt: number, players: Promise<LeaguePlayers>}>();
 
-  /** How long the season dates are reused before they're asked for again: 1 hour. */
+  /** How long the season dates are reused before they're asked for again: 1 hour, like the backend. */
   private readonly seasonDatesMaxAge = 60 * 60 * 1000;
 
-  /** The season dates request, shared by every caller until it's older than seasonDatesMaxAge. */
+  /**
+   * How long a failed season dates request is reused: a minute, like the backend, so the home scoreboard's 10 second
+   * refresh doesn't ask again each time while it's failing.
+   */
+  public static readonly seasonDatesFailureMaxAge = 60 * 1000;
+
+  /** The season dates request, shared by every caller until seasonDatesExpireAt. */
   private seasonDates: Promise<SeasonDates[]>;
 
-  private seasonDatesRequestedAt: number;
+  /** When the season dates request is asked for again (Date.now() time). */
+  private seasonDatesExpireAt: number;
 
   constructor(private http: HttpClient) { }
 
@@ -291,14 +298,14 @@ export class NhlStatsApiService {
 
   /**
    * Gets the first game days of the two latest seasons, newest first. One request is shared by every caller for an
-   * hour, so a page asking for the current season and playoff mode at once makes one request. A failed request isn't
-   * reused.
+   * hour, so a page asking for the current season and playoff mode at once makes one request. A failed request is
+   * reused for a minute (seasonDatesFailureMaxAge), so its callers fall back without asking again.
    */
   public getSeasonDates(): Promise<SeasonDates[]> {
-    if (this.seasonDates && Date.now() - this.seasonDatesRequestedAt < this.seasonDatesMaxAge) {
+    if (this.seasonDates && Date.now() < this.seasonDatesExpireAt) {
       return this.seasonDates;
     }
-    this.seasonDatesRequestedAt = Date.now();
+    this.seasonDatesExpireAt = Date.now() + this.seasonDatesMaxAge;
     const request = new Promise<SeasonDates[]>((resolve, reject) => {
       return this.http.get<SeasonDatesResponse>(this.nhlSeasonsUrl).subscribe({
         next: (response) => {
@@ -313,7 +320,7 @@ export class NhlStatsApiService {
     this.seasonDates = request;
     request.catch(() => {
       if (this.seasonDates === request) {
-        this.seasonDates = undefined;
+        this.seasonDatesExpireAt = Date.now() + NhlStatsApiService.seasonDatesFailureMaxAge;
       }
     });
     return request;

@@ -1,0 +1,1104 @@
+{
+ "nextStartDate": "2021-05-26",
+ "previousStartDate": "2021-05-12",
+ "gameWeek": [
+  {
+   "date": "2021-05-19",
+   "dayAbbrev": "WED",
+   "numberOfGames": 5,
+   "datePromo": [],
+   "games": [
+    {
+     "id": 2020020634,
+     "season": 20202021,
+     "gameType": 2,
+     "venue": {
+      "default": "Scotiabank Saddledome"
+     },
+     "neutralSite": false,
+     "startTimeUTC": "2021-05-19T19:30:00Z",
+     "easternUTCOffset": "-04:00",
+     "venueUTCOffset": "-06:00",
+     "venueTimezone": "America/Edmonton",
+     "gameState": "OFF",
+     "gameScheduleState": "OK",
+     "tvBroadcasts": [
+      {
+       "id": 329,
+       "market": "N",
+       "countryCode": "US",
+       "network": "ESPN+",
+       "sequenceNumber": 16
+      },
+      {
+       "id": 282,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN",
+       "sequenceNumber": 21
+      }
+     ],
+     "awayTeam": {
+      "id": 23,
+      "commonName": {
+       "default": "Canucks"
+      },
+      "placeName": {
+       "default": "Vancouver"
+      },
+      "placeNameWithPreposition": {
+       "default": "Vancouver",
+       "fr": "de Vancouver"
+      },
+      "abbrev": "VAN",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/VAN_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/VAN_dark.svg",
+      "awaySplitSquad": false,
+      "score": 2
+     },
+     "homeTeam": {
+      "id": 20,
+      "commonName": {
+       "default": "Flames"
+      },
+      "placeName": {
+       "default": "Calgary"
+      },
+      "placeNameWithPreposition": {
+       "default": "Calgary",
+       "fr": "de Calgary"
+      },
+      "abbrev": "CGY",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/CGY_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/CGY_dark.svg",
+      "homeSplitSquad": false,
+      "score": 6
+     },
+     "periodDescriptor": {
+      "number": 3,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "gameOutcome": {
+      "lastPeriodType": "REG"
+     },
+     "winningGoalie": {
+      "playerId": 8474593,
+      "firstInitial": {
+       "default": "J."
+      },
+      "lastName": {
+       "default": "Markstrom",
+       "cs": "Markström",
+       "fi": "Markström",
+       "sk": "Markström",
+       "sv": "Markström"
+      }
+     },
+     "winningGoalScorer": {
+      "playerId": 8478233,
+      "firstInitial": {
+       "default": "A."
+      },
+      "lastName": {
+       "default": "Mangiapane"
+      }
+     },
+     "threeMinRecap": "/video/recap-cgy-6-van-2-324835960",
+     "condensedGame": "/video/van-cgy-324836238",
+     "gameCenterLink": "/gamecenter/van-vs-cgy/2021/05/19/2020020634"
+    },
+    {
+     "id": 2020030123,
+     "season": 20202021,
+     "gameType": 3,
+     "venue": {
+      "default": "TD Garden"
+     },
+     "neutralSite": false,
+     "startTimeUTC": "2021-05-19T22:30:00Z",
+     "easternUTCOffset": "-04:00",
+     "venueUTCOffset": "-04:00",
+     "venueTimezone": "US/Eastern",
+     "gameState": "OFF",
+     "gameScheduleState": "OK",
+     "tvBroadcasts": [
+      {
+       "id": 282,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN",
+       "sequenceNumber": 21
+      },
+      {
+       "id": 241,
+       "market": "N",
+       "countryCode": "US",
+       "network": "NBCSN",
+       "sequenceNumber": 25
+      },
+      {
+       "id": 283,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN360",
+       "sequenceNumber": 114
+      },
+      {
+       "id": 281,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "TVAS",
+       "sequenceNumber": 120
+      },
+      {
+       "id": 320,
+       "market": "A",
+       "countryCode": "US",
+       "network": "NBCSWA",
+       "sequenceNumber": 380
+      },
+      {
+       "id": 31,
+       "market": "H",
+       "countryCode": "US",
+       "network": "NESN",
+       "sequenceNumber": 418
+      }
+     ],
+     "awayTeam": {
+      "id": 15,
+      "commonName": {
+       "default": "Capitals"
+      },
+      "placeName": {
+       "default": "Washington"
+      },
+      "placeNameWithPreposition": {
+       "default": "Washington",
+       "fr": "de Washington"
+      },
+      "abbrev": "WSH",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/WSH_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/WSH_dark.svg",
+      "awaySplitSquad": false,
+      "score": 2
+     },
+     "homeTeam": {
+      "id": 6,
+      "commonName": {
+       "default": "Bruins"
+      },
+      "placeName": {
+       "default": "Boston"
+      },
+      "placeNameWithPreposition": {
+       "default": "Boston",
+       "fr": "de Boston"
+      },
+      "abbrev": "BOS",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_dark.svg",
+      "homeSplitSquad": false,
+      "score": 3
+     },
+     "periodDescriptor": {
+      "number": 5,
+      "periodType": "OT",
+      "otPeriods": 2,
+      "maxRegulationPeriods": 3
+     },
+     "gameOutcome": {
+      "lastPeriodType": "OT"
+     },
+     "winningGoalie": {
+      "playerId": 8471695,
+      "firstInitial": {
+       "default": "T."
+      },
+      "lastName": {
+       "default": "Rask"
+      }
+     },
+     "winningGoalScorer": {
+      "playerId": 8475225,
+      "firstInitial": {
+       "default": "C."
+      },
+      "lastName": {
+       "default": "Smith"
+      }
+     },
+     "seriesStatus": {
+      "round": 1,
+      "seriesAbbrev": "R1",
+      "seriesTitle": "1st Round",
+      "seriesLetter": "B",
+      "neededToWin": 4,
+      "topSeedTeamAbbrev": "WSH",
+      "topSeedWins": 1,
+      "bottomSeedTeamAbbrev": "BOS",
+      "bottomSeedWins": 2,
+      "gameNumberOfSeries": 3
+     },
+     "seriesUrl": "/schedule/playoff-series/2021/series-b/bruins-vs-capitals",
+     "condensedGame": "/video/first-round-gm3-wsh-bos-324843702",
+     "gameCenterLink": "/gamecenter/wsh-vs-bos/2021/05/19/2020030123"
+    }
+   ]
+  },
+  {
+   "date": "2021-05-20",
+   "dayAbbrev": "THU",
+   "numberOfGames": 4,
+   "datePromo": [],
+   "games": [
+    {
+     "id": 2020030143,
+     "season": 20202021,
+     "gameType": 3,
+     "venue": {
+      "default": "Amalie Arena"
+     },
+     "neutralSite": false,
+     "startTimeUTC": "2021-05-20T22:30:00Z",
+     "easternUTCOffset": "-04:00",
+     "venueUTCOffset": "-04:00",
+     "venueTimezone": "US/Eastern",
+     "gameState": "OFF",
+     "gameScheduleState": "OK",
+     "tvBroadcasts": [
+      {
+       "id": 188,
+       "market": "N",
+       "countryCode": "US",
+       "network": "USA",
+       "sequenceNumber": 31
+      },
+      {
+       "id": 285,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "FX-CA",
+       "sequenceNumber": 119
+      },
+      {
+       "id": 291,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "TVAS2",
+       "sequenceNumber": 121
+      },
+      {
+       "id": 359,
+       "market": "H",
+       "countryCode": "US",
+       "network": "BSSUN",
+       "sequenceNumber": 423
+      },
+      {
+       "id": 353,
+       "market": "A",
+       "countryCode": "US",
+       "network": "BSFL",
+       "sequenceNumber": 426
+      }
+     ],
+     "awayTeam": {
+      "id": 13,
+      "commonName": {
+       "default": "Panthers"
+      },
+      "placeName": {
+       "default": "Florida",
+       "fr": "Floride"
+      },
+      "placeNameWithPreposition": {
+       "default": "Florida",
+       "fr": "de la Floride"
+      },
+      "abbrev": "FLA",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/FLA_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/FLA_dark.svg",
+      "awaySplitSquad": false,
+      "score": 6
+     },
+     "homeTeam": {
+      "id": 14,
+      "commonName": {
+       "default": "Lightning"
+      },
+      "placeName": {
+       "default": "Tampa Bay"
+      },
+      "placeNameWithPreposition": {
+       "default": "Tampa Bay",
+       "fr": "de Tampa Bay"
+      },
+      "abbrev": "TBL",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/TBL_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg",
+      "homeSplitSquad": false,
+      "score": 5
+     },
+     "periodDescriptor": {
+      "number": 4,
+      "periodType": "OT",
+      "maxRegulationPeriods": 3
+     },
+     "gameOutcome": {
+      "lastPeriodType": "OT"
+     },
+     "winningGoalie": {
+      "playerId": 8475683,
+      "firstInitial": {
+       "default": "S."
+      },
+      "lastName": {
+       "default": "Bobrovsky",
+       "cs": "Bobrovskij",
+       "fi": "Bobrovski",
+       "sk": "Bobrovskij"
+      }
+     },
+     "winningGoalScorer": {
+      "playerId": 8479066,
+      "firstInitial": {
+       "default": "R."
+      },
+      "lastName": {
+       "default": "Lomberg"
+      }
+     },
+     "seriesStatus": {
+      "round": 1,
+      "seriesAbbrev": "R1",
+      "seriesTitle": "1st Round",
+      "seriesLetter": "D",
+      "neededToWin": 4,
+      "topSeedTeamAbbrev": "FLA",
+      "topSeedWins": 1,
+      "bottomSeedTeamAbbrev": "TBL",
+      "bottomSeedWins": 2,
+      "gameNumberOfSeries": 3
+     },
+     "seriesUrl": "/schedule/playoff-series/2021/series-d/lightning-vs-panthers",
+     "threeMinRecap": "/video/recap-fla-6-tbl-5-f-ot-324876210",
+     "condensedGame": "/video/first-round-gm3-fla-tbl-324878290",
+     "gameCenterLink": "/gamecenter/fla-vs-tbl/2021/05/20/2020030143"
+    }
+   ]
+  },
+  {
+   "date": "2021-05-21",
+   "dayAbbrev": "FRI",
+   "numberOfGames": 4,
+   "datePromo": [],
+   "games": [
+    {
+     "id": 2020030124,
+     "season": 20202021,
+     "gameType": 3,
+     "venue": {
+      "default": "TD Garden"
+     },
+     "neutralSite": false,
+     "startTimeUTC": "2021-05-21T22:30:00Z",
+     "easternUTCOffset": "-04:00",
+     "venueUTCOffset": "-04:00",
+     "venueTimezone": "US/Eastern",
+     "gameState": "OFF",
+     "gameScheduleState": "OK",
+     "tvBroadcasts": [
+      {
+       "id": 282,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN",
+       "sequenceNumber": 21
+      },
+      {
+       "id": 241,
+       "market": "N",
+       "countryCode": "US",
+       "network": "NBCSN",
+       "sequenceNumber": 25
+      },
+      {
+       "id": 283,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN360",
+       "sequenceNumber": 114
+      },
+      {
+       "id": 281,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "TVAS",
+       "sequenceNumber": 120
+      },
+      {
+       "id": 320,
+       "market": "A",
+       "countryCode": "US",
+       "network": "NBCSWA",
+       "sequenceNumber": 380
+      },
+      {
+       "id": 31,
+       "market": "H",
+       "countryCode": "US",
+       "network": "NESN",
+       "sequenceNumber": 418
+      }
+     ],
+     "awayTeam": {
+      "id": 15,
+      "commonName": {
+       "default": "Capitals"
+      },
+      "placeName": {
+       "default": "Washington"
+      },
+      "placeNameWithPreposition": {
+       "default": "Washington",
+       "fr": "de Washington"
+      },
+      "abbrev": "WSH",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/WSH_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/WSH_dark.svg",
+      "awaySplitSquad": false,
+      "score": 1
+     },
+     "homeTeam": {
+      "id": 6,
+      "commonName": {
+       "default": "Bruins"
+      },
+      "placeName": {
+       "default": "Boston"
+      },
+      "placeNameWithPreposition": {
+       "default": "Boston",
+       "fr": "de Boston"
+      },
+      "abbrev": "BOS",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_dark.svg",
+      "homeSplitSquad": false,
+      "score": 4
+     },
+     "periodDescriptor": {
+      "number": 3,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "gameOutcome": {
+      "lastPeriodType": "REG"
+     },
+     "winningGoalie": {
+      "playerId": 8471695,
+      "firstInitial": {
+       "default": "T."
+      },
+      "lastName": {
+       "default": "Rask"
+      }
+     },
+     "winningGoalScorer": {
+      "playerId": 8477956,
+      "firstInitial": {
+       "default": "D."
+      },
+      "lastName": {
+       "default": "Pastrnak",
+       "cs": "Pastrňák",
+       "sk": "Pastrňák"
+      }
+     },
+     "seriesStatus": {
+      "round": 1,
+      "seriesAbbrev": "R1",
+      "seriesTitle": "1st Round",
+      "seriesLetter": "B",
+      "neededToWin": 4,
+      "topSeedTeamAbbrev": "WSH",
+      "topSeedWins": 1,
+      "bottomSeedTeamAbbrev": "BOS",
+      "bottomSeedWins": 3,
+      "gameNumberOfSeries": 4
+     },
+     "seriesUrl": "/schedule/playoff-series/2021/series-b/bruins-vs-capitals",
+     "threeMinRecap": "/video/recap-bos-4-wsh-1-324902792",
+     "condensedGame": "/video/first-round-gm4-wsh-bos-324903160",
+     "gameCenterLink": "/gamecenter/wsh-vs-bos/2021/05/21/2020030124"
+    }
+   ]
+  },
+  {
+   "date": "2021-05-22",
+   "dayAbbrev": "SAT",
+   "numberOfGames": 4,
+   "datePromo": [],
+   "games": [
+    {
+     "id": 2020030144,
+     "season": 20202021,
+     "gameType": 3,
+     "venue": {
+      "default": "Amalie Arena"
+     },
+     "neutralSite": false,
+     "startTimeUTC": "2021-05-22T16:30:00Z",
+     "easternUTCOffset": "-04:00",
+     "venueUTCOffset": "-04:00",
+     "venueTimezone": "US/Eastern",
+     "gameState": "OFF",
+     "gameScheduleState": "OK",
+     "tvBroadcasts": [
+      {
+       "id": 186,
+       "market": "N",
+       "countryCode": "US",
+       "network": "CNBC",
+       "sequenceNumber": 2
+      },
+      {
+       "id": 282,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN",
+       "sequenceNumber": 107
+      },
+      {
+       "id": 291,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "TVAS2",
+       "sequenceNumber": 121
+      },
+      {
+       "id": 359,
+       "market": "H",
+       "countryCode": "US",
+       "network": "BSSUN",
+       "sequenceNumber": 423
+      },
+      {
+       "id": 353,
+       "market": "A",
+       "countryCode": "US",
+       "network": "BSFL",
+       "sequenceNumber": 426
+      }
+     ],
+     "awayTeam": {
+      "id": 13,
+      "commonName": {
+       "default": "Panthers"
+      },
+      "placeName": {
+       "default": "Florida",
+       "fr": "Floride"
+      },
+      "placeNameWithPreposition": {
+       "default": "Florida",
+       "fr": "de la Floride"
+      },
+      "abbrev": "FLA",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/FLA_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/FLA_dark.svg",
+      "awaySplitSquad": false,
+      "score": 2
+     },
+     "homeTeam": {
+      "id": 14,
+      "commonName": {
+       "default": "Lightning"
+      },
+      "placeName": {
+       "default": "Tampa Bay"
+      },
+      "placeNameWithPreposition": {
+       "default": "Tampa Bay",
+       "fr": "de Tampa Bay"
+      },
+      "abbrev": "TBL",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/TBL_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg",
+      "homeSplitSquad": false,
+      "score": 6
+     },
+     "periodDescriptor": {
+      "number": 3,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "gameOutcome": {
+      "lastPeriodType": "REG"
+     },
+     "winningGoalie": {
+      "playerId": 8476883,
+      "firstInitial": {
+       "default": "A."
+      },
+      "lastName": {
+       "default": "Vasilevskiy",
+       "cs": "Vasilevskij",
+       "fi": "Vasilevski",
+       "sk": "Vasilevskij"
+      }
+     },
+     "winningGoalScorer": {
+      "playerId": 8476292,
+      "firstInitial": {
+       "default": "O."
+      },
+      "lastName": {
+       "default": "Palat",
+       "cs": "Palát",
+       "sk": "Palát"
+      }
+     },
+     "seriesStatus": {
+      "round": 1,
+      "seriesAbbrev": "R1",
+      "seriesTitle": "1st Round",
+      "seriesLetter": "D",
+      "neededToWin": 4,
+      "topSeedTeamAbbrev": "FLA",
+      "topSeedWins": 1,
+      "bottomSeedTeamAbbrev": "TBL",
+      "bottomSeedWins": 3,
+      "gameNumberOfSeries": 4
+     },
+     "seriesUrl": "/schedule/playoff-series/2021/series-d/lightning-vs-panthers",
+     "threeMinRecap": "/video/recap-tbl-6-fla-2-324922452",
+     "condensedGame": "/video/first-round-gm4-fla-tbl-324922394",
+     "gameCenterLink": "/gamecenter/fla-vs-tbl/2021/05/22/2020030144"
+    }
+   ]
+  },
+  {
+   "date": "2021-05-23",
+   "dayAbbrev": "SUN",
+   "numberOfGames": 4,
+   "datePromo": [],
+   "games": [
+    {
+     "id": 2020030134,
+     "season": 20202021,
+     "gameType": 3,
+     "venue": {
+      "default": "Bridgestone Arena"
+     },
+     "neutralSite": false,
+     "startTimeUTC": "2021-05-23T18:30:00Z",
+     "easternUTCOffset": "-04:00",
+     "venueUTCOffset": "-05:00",
+     "venueTimezone": "US/Central",
+     "gameState": "OFF",
+     "gameScheduleState": "OK",
+     "tvBroadcasts": [
+      {
+       "id": 241,
+       "market": "N",
+       "countryCode": "US",
+       "network": "NBCSN",
+       "sequenceNumber": 25
+      },
+      {
+       "id": 282,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN",
+       "sequenceNumber": 107
+      },
+      {
+       "id": 281,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "TVAS",
+       "sequenceNumber": 120
+      },
+      {
+       "id": 375,
+       "market": "A",
+       "countryCode": "US",
+       "network": "BSSO",
+       "sequenceNumber": 412
+      },
+      {
+       "id": 375,
+       "market": "H",
+       "countryCode": "US",
+       "network": "BSSO",
+       "sequenceNumber": 412
+      }
+     ],
+     "awayTeam": {
+      "id": 12,
+      "commonName": {
+       "default": "Hurricanes"
+      },
+      "placeName": {
+       "default": "Carolina",
+       "fr": "Caroline"
+      },
+      "placeNameWithPreposition": {
+       "default": "Carolina",
+       "fr": "de la Caroline"
+      },
+      "abbrev": "CAR",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/CAR_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/CAR_dark.svg",
+      "awaySplitSquad": false,
+      "score": 3
+     },
+     "homeTeam": {
+      "id": 18,
+      "commonName": {
+       "default": "Predators"
+      },
+      "placeName": {
+       "default": "Nashville"
+      },
+      "placeNameWithPreposition": {
+       "default": "Nashville",
+       "fr": "de Nashville"
+      },
+      "abbrev": "NSH",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/NSH_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg",
+      "homeSplitSquad": false,
+      "score": 4
+     },
+     "periodDescriptor": {
+      "number": 5,
+      "periodType": "OT",
+      "otPeriods": 2,
+      "maxRegulationPeriods": 3
+     },
+     "gameOutcome": {
+      "lastPeriodType": "OT"
+     },
+     "winningGoalie": {
+      "playerId": 8477424,
+      "firstInitial": {
+       "default": "J."
+      },
+      "lastName": {
+       "default": "Saros"
+      }
+     },
+     "winningGoalScorer": {
+      "playerId": 8479316,
+      "firstInitial": {
+       "default": "L."
+      },
+      "lastName": {
+       "default": "Kunin"
+      }
+     },
+     "seriesStatus": {
+      "round": 1,
+      "seriesAbbrev": "R1",
+      "seriesTitle": "1st Round",
+      "seriesLetter": "C",
+      "neededToWin": 4,
+      "topSeedTeamAbbrev": "CAR",
+      "topSeedWins": 2,
+      "bottomSeedTeamAbbrev": "NSH",
+      "bottomSeedWins": 2,
+      "gameNumberOfSeries": 4
+     },
+     "seriesUrl": "/schedule/playoff-series/2021/series-c/predators-vs-hurricanes",
+     "condensedGame": "/video/first-round-gm4-car-nsh-324946200",
+     "gameCenterLink": "/gamecenter/car-vs-nsh/2021/05/23/2020030134"
+    }
+   ]
+  },
+  {
+   "date": "2021-05-24",
+   "dayAbbrev": "MON",
+   "numberOfGames": 5,
+   "datePromo": [],
+   "games": [
+    {
+     "id": 2020030115,
+     "season": 20202021,
+     "gameType": 3,
+     "venue": {
+      "default": "PPG Paints Arena"
+     },
+     "neutralSite": false,
+     "startTimeUTC": "2021-05-24T23:00:00Z",
+     "easternUTCOffset": "-04:00",
+     "venueUTCOffset": "-04:00",
+     "venueTimezone": "US/Eastern",
+     "gameState": "OFF",
+     "gameScheduleState": "OK",
+     "tvBroadcasts": [
+      {
+       "id": 241,
+       "market": "N",
+       "countryCode": "US",
+       "network": "NBCSN",
+       "sequenceNumber": 25
+      },
+      {
+       "id": 284,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN1",
+       "sequenceNumber": 113
+      },
+      {
+       "id": 291,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "TVAS2",
+       "sequenceNumber": 121
+      },
+      {
+       "id": 316,
+       "market": "H",
+       "countryCode": "US",
+       "network": "ATTSN-PT",
+       "sequenceNumber": 226
+      },
+      {
+       "id": 299,
+       "market": "A",
+       "countryCode": "US",
+       "network": "MSG+",
+       "sequenceNumber": 375
+      },
+      {
+       "id": 27,
+       "market": "A",
+       "countryCode": "US",
+       "network": "MSG",
+       "sequenceNumber": 430
+      }
+     ],
+     "awayTeam": {
+      "id": 2,
+      "commonName": {
+       "default": "Islanders"
+      },
+      "placeName": {
+       "default": "New York"
+      },
+      "placeNameWithPreposition": {
+       "default": "New York",
+       "fr": "de New York"
+      },
+      "abbrev": "NYI",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/NYI_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/NYI_dark.svg",
+      "awaySplitSquad": false,
+      "score": 3
+     },
+     "homeTeam": {
+      "id": 5,
+      "commonName": {
+       "default": "Penguins"
+      },
+      "placeName": {
+       "default": "Pittsburgh"
+      },
+      "placeNameWithPreposition": {
+       "default": "Pittsburgh",
+       "fr": "de Pittsburgh"
+      },
+      "abbrev": "PIT",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/PIT_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PIT_dark.svg",
+      "homeSplitSquad": false,
+      "score": 2
+     },
+     "periodDescriptor": {
+      "number": 5,
+      "periodType": "OT",
+      "otPeriods": 2,
+      "maxRegulationPeriods": 3
+     },
+     "gameOutcome": {
+      "lastPeriodType": "OT"
+     },
+     "winningGoalie": {
+      "playerId": 8478009,
+      "firstInitial": {
+       "default": "I."
+      },
+      "lastName": {
+       "default": "Sorokin"
+      }
+     },
+     "winningGoalScorer": {
+      "playerId": 8474573,
+      "firstInitial": {
+       "default": "J."
+      },
+      "lastName": {
+       "default": "Bailey"
+      }
+     },
+     "seriesStatus": {
+      "round": 1,
+      "seriesAbbrev": "R1",
+      "seriesTitle": "1st Round",
+      "seriesLetter": "A",
+      "neededToWin": 4,
+      "topSeedTeamAbbrev": "PIT",
+      "topSeedWins": 2,
+      "bottomSeedTeamAbbrev": "NYI",
+      "bottomSeedWins": 3,
+      "gameNumberOfSeries": 5
+     },
+     "seriesUrl": "/schedule/playoff-series/2021/series-a/penguins-vs-islanders",
+     "threeMinRecap": "/video/recap-nyi-3-pit-2-f-2ot-324976760",
+     "condensedGame": "/video/first-round-gm5-nyi-pit-324976946",
+     "gameCenterLink": "/gamecenter/nyi-vs-pit/2021/05/24/2020030115"
+    }
+   ]
+  },
+  {
+   "date": "2021-05-25",
+   "dayAbbrev": "TUE",
+   "numberOfGames": 2,
+   "datePromo": [],
+   "games": [
+    {
+     "id": 2020030174,
+     "season": 20202021,
+     "gameType": 3,
+     "venue": {
+      "default": "Centre Bell"
+     },
+     "neutralSite": false,
+     "startTimeUTC": "2021-05-25T23:30:00Z",
+     "easternUTCOffset": "-04:00",
+     "venueUTCOffset": "-04:00",
+     "venueTimezone": "America/Montreal",
+     "gameState": "OFF",
+     "gameScheduleState": "OK",
+     "tvBroadcasts": [
+      {
+       "id": 241,
+       "market": "N",
+       "countryCode": "US",
+       "network": "NBCSN",
+       "sequenceNumber": 25
+      },
+      {
+       "id": 4,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "CBC",
+       "sequenceNumber": 101
+      },
+      {
+       "id": 282,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "SN",
+       "sequenceNumber": 107
+      },
+      {
+       "id": 281,
+       "market": "N",
+       "countryCode": "CA",
+       "network": "TVAS",
+       "sequenceNumber": 120
+      }
+     ],
+     "awayTeam": {
+      "id": 10,
+      "commonName": {
+       "default": "Maple Leafs"
+      },
+      "placeName": {
+       "default": "Toronto"
+      },
+      "placeNameWithPreposition": {
+       "default": "Toronto",
+       "fr": "de Toronto"
+      },
+      "abbrev": "TOR",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/TOR_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg",
+      "awaySplitSquad": false,
+      "score": 4
+     },
+     "homeTeam": {
+      "id": 8,
+      "commonName": {
+       "default": "Canadiens"
+      },
+      "placeName": {
+       "default": "Montréal"
+      },
+      "placeNameWithPreposition": {
+       "default": "Montréal",
+       "fr": "de Montréal"
+      },
+      "abbrev": "MTL",
+      "logo": "https://assets.nhle.com/logos/nhl/svg/MTL_light.svg",
+      "darkLogo": "https://assets.nhle.com/logos/nhl/svg/MTL_dark.svg",
+      "homeSplitSquad": false,
+      "score": 0
+     },
+     "periodDescriptor": {
+      "number": 3,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "gameOutcome": {
+      "lastPeriodType": "REG"
+     },
+     "winningGoalie": {
+      "playerId": 8475789,
+      "firstInitial": {
+       "default": "J."
+      },
+      "lastName": {
+       "default": "Campbell"
+      }
+     },
+     "winningGoalScorer": {
+      "playerId": 8477939,
+      "firstInitial": {
+       "default": "W."
+      },
+      "lastName": {
+       "default": "Nylander"
+      }
+     },
+     "seriesStatus": {
+      "round": 1,
+      "seriesAbbrev": "R1",
+      "seriesTitle": "1st Round",
+      "seriesLetter": "G",
+      "neededToWin": 4,
+      "topSeedTeamAbbrev": "TOR",
+      "topSeedWins": 3,
+      "bottomSeedTeamAbbrev": "MTL",
+      "bottomSeedWins": 1,
+      "gameNumberOfSeries": 4
+     },
+     "seriesUrl": "/schedule/playoff-series/2021/series-g/canadiens-vs-mapleleafs",
+     "threeMinRecap": "/video/recap-tor-4-mtl-0-325002328",
+     "condensedGame": "/video/first-round-gm4-tor-mtl-325001548",
+     "gameCenterLink": "/gamecenter/tor-vs-mtl/2021/05/25/2020030174"
+    }
+   ]
+  }
+ ],
+ "regularSeasonStartDate": "2021-01-13",
+ "regularSeasonEndDate": "2021-05-19",
+ "playoffEndDate": "2021-07-07",
+ "numberOfGames": 28
+}

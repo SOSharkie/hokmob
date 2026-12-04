@@ -1,7 +1,10 @@
+using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using HokMob.App.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace HokMob.App.Controllers
 {
@@ -34,10 +37,6 @@ namespace HokMob.App.Controllers
         private static readonly string[] GoalieSavesByStrengthFields =
             {"evSaves", "evShotsAgainst", "ppSaves", "ppShotsAgainst", "shSaves", "shShotsAgainst"};
 
-        /// <summary>The score fields merged into a player's recent games from the game report.</summary>
-        private static readonly string[] GameScoreFields =
-            {"homeTeamId", "visitingTeamId", "homeScore", "visitingScore"};
-
         private const int RecentGameCount = 10;
 
         private const int MaxLeaderLimit = 25;
@@ -54,11 +53,33 @@ namespace HokMob.App.Controllers
         /// <summary>The scoring fields merged into a drafted goalie's bio from their summary.</summary>
         private static readonly string[] DraftScoringFields = {"gamesPlayed", "goals", "assists", "points"};
 
-        private readonly NhlStatsApiClient _nhlStatsApiClient;
+        private const string SeasonDatesCacheKey = "nhl-stats:season-dates";
 
-        public NhlStatsController(NhlStatsApiClient nhlStatsApiClient)
+        /// <summary>How long /seasons is kept: it only changes when a schedule is published. The client's
+        /// NhlStatsApiService.seasonDatesMaxAge matches it.</summary>
+        private static readonly TimeSpan SeasonDatesCacheDuration = TimeSpan.FromHours(1);
+
+        /// <summary>How long a failed /seasons is kept, so a scoreboard refreshing every 10 seconds doesn't ask
+        /// upstream again each time while it's failing.</summary>
+        private static readonly TimeSpan SeasonDatesFailureCacheDuration = TimeSpan.FromSeconds(60);
+
+        /// <summary>The days of api-web's schedule/{date}, which answers the week from that day.</summary>
+        private const int ScheduleWeekDays = 7;
+
+        private readonly NhlStatsApiClient _nhlStatsApiClient;
+        private readonly NhlApiClient _nhlApiClient;
+        private readonly NhlSeasonService _nhlSeasonService;
+        private readonly IMemoryCache _cache;
+        private readonly ILogger<NhlStatsController> _logger;
+
+        public NhlStatsController(NhlStatsApiClient nhlStatsApiClient, NhlApiClient nhlApiClient,
+            NhlSeasonService nhlSeasonService, IMemoryCache cache, ILogger<NhlStatsController> logger)
         {
             _nhlStatsApiClient = nhlStatsApiClient;
+            _nhlApiClient = nhlApiClient;
+            _nhlSeasonService = nhlSeasonService;
+            _cache = cache;
+            _logger = logger;
         }
 
         /// <summary>
@@ -641,71 +662,129 @@ namespace HokMob.App.Controllers
         /// <summary>
         /// Returns the dates the client works out the current season and playoff mode from, as
         /// { seasons: [{ id, firstGameDate, firstPlayoffGameDate }] } for the two latest seasons, newest first. The first
-        /// game is the first preseason game, or the first regular season game for a season without a preseason. A date
-        /// is null while no such game is scheduled. The dates are local game days, like "2026-09-19".
+        /// game is the first preseason game, or the first regular season game for a season without a preseason, from
+        /// the stats API's season report (NhlSeasonService). The first playoff game is found in api-web's schedule
+        /// around the end of the regular season (GetFirstPlayoffGameDate). A date is null while no such game is
+        /// scheduled. The dates are local game days, like "2026-09-19". Kept for an hour, and a failure (502) for a
+        /// minute.
         /// </summary>
         [HttpGet("seasons")]
         public async Task<IActionResult> GetSeasonDates(CancellationToken cancellationToken)
         {
-            // The newest season can be listed before any of its games are scheduled, so the one before it is needed too.
-            var seasons = await _nhlStatsApiClient.GetReportAsync("season", new[]
+            if (!_cache.TryGetValue(SeasonDatesCacheKey, out SeasonDatesResult? result) || result == null)
             {
-                new KeyValuePair<string, string>("sort", "[{\"property\":\"id\",\"direction\":\"DESC\"}]"),
-                new KeyValuePair<string, string>("limit", "2")
-            }, cancellationToken);
-            var seasonIds = seasons?.Select(season => GetLongValue(season["id"])).OfType<long>().ToList();
-            if (seasonIds == null || seasonIds.Count == 0)
+                var json = await BuildSeasonDatesAsync(cancellationToken);
+                result = new SeasonDatesResult(json);
+                // A few hundred bytes; not worth counting against the response cache's size limit.
+                _cache.Set(SeasonDatesCacheKey, result, new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = json == null ? SeasonDatesFailureCacheDuration : SeasonDatesCacheDuration,
+                    Size = 0
+                });
+            }
+            return result.Json == null
+                ? StatusCode(StatusCodes.Status502BadGateway)
+                : Content(result.Json, "application/json");
+        }
+
+        /// <summary>A /seasons response in the cache, whose Json is null when it failed.</summary>
+        private record SeasonDatesResult(string? Json);
+
+        /// <summary>
+        /// Builds the /seasons body, or returns null when any upstream call failed: a missing date would look like a
+        /// season that hasn't started, or playoffs that aren't scheduled.
+        /// </summary>
+        private async Task<string?> BuildSeasonDatesAsync(CancellationToken cancellationToken)
+        {
+            var seasons = await _nhlSeasonService.GetLatestSeasonsAsync(cancellationToken);
+            if (seasons == null)
             {
-                return StatusCode(StatusCodes.Status502BadGateway);
+                return null;
             }
 
-            var firstGameTasks = seasonIds.Select(id => GetFirstGameDate(id, "gameType in (1,2)", cancellationToken)).ToList();
-            var firstPlayoffGameTasks = seasonIds.Select(id => GetFirstGameDate(id, "gameType=3", cancellationToken)).ToList();
-            await Task.WhenAll(firstGameTasks.Concat(firstPlayoffGameTasks));
-
-            // A failed call would pass for a season that hasn't started yet, so every call is required.
-            if (firstGameTasks.Concat(firstPlayoffGameTasks).Any(task => !task.Result.Succeeded))
+            var firstPlayoffGameTasks = seasons.Select(season => GetFirstPlayoffGameDate(season, cancellationToken)).ToList();
+            await Task.WhenAll(firstPlayoffGameTasks);
+            if (firstPlayoffGameTasks.Any(task => !task.Result.Succeeded))
             {
-                return StatusCode(StatusCodes.Status502BadGateway);
+                return null;
             }
 
             var result = new JsonArray();
-            for (var i = 0; i < seasonIds.Count; i++)
+            for (var i = 0; i < seasons.Count; i++)
             {
                 result.Add(new JsonObject
                 {
-                    ["id"] = seasonIds[i],
-                    ["firstGameDate"] = firstGameTasks[i].Result.Date,
-                    ["firstPlayoffGameDate"] = firstPlayoffGameTasks[i].Result.Date
+                    ["id"] = seasons[i].Id,
+                    ["firstGameDate"] = FormatDate(seasons[i].FirstGameDate),
+                    ["firstPlayoffGameDate"] = FormatDate(firstPlayoffGameTasks[i].Result.Date)
                 });
             }
-            return new JsonResult(new JsonObject {["seasons"] = result});
+            return new JsonObject {["seasons"] = result}.ToJsonString();
         }
 
         /// <summary>
-        /// Gets the game day of a season's first game matching a filter, like "2026-09-19". Date is null when no game
-        /// matches, and Succeeded is false when the call failed.
+        /// Gets the game day of a season's first playoff game from api-web's schedule, with one request in most
+        /// seasons: the week from the last regular season day, then the week after it when that one has none (playoffs
+        /// not scheduled yet). When the playoffs had already started on the last regular season day, as in 2020-21
+        /// (playoffs from 2021-05-15, makeup games until 05-19), the week before is read too. Date is null when no
+        /// playoff game is found, and Succeeded is false when a call failed.
         /// </summary>
-        /// <param name="season">The season ID, like 20262027.</param>
-        /// <param name="gameTypeFilter">The game type part of the cayenneExp, like "gameType=3".</param>
-        private async Task<(bool Succeeded, string? Date)> GetFirstGameDate(long season, string gameTypeFilter,
+        private async Task<(bool Succeeded, DateOnly? Date)> GetFirstPlayoffGameDate(NhlSeasonDates season,
             CancellationToken cancellationToken)
         {
-            var games = await _nhlStatsApiClient.GetReportAsync("game", new[]
+            if (season.RegularSeasonEndDate is not { } regularSeasonEnd)
             {
-                new KeyValuePair<string, string>("sort",
-                    "[{\"property\":\"gameDate\",\"direction\":\"ASC\"},{\"property\":\"id\",\"direction\":\"ASC\"}]"),
-                new KeyValuePair<string, string>("limit", "1"),
-                new KeyValuePair<string, string>("cayenneExp", $"season={season} and {gameTypeFilter}")
-            }, cancellationToken);
-            if (games == null)
+                return (true, null);
+            }
+
+            var week = await GetFirstPlayoffGameDateInWeek(regularSeasonEnd, cancellationToken);
+            if (!week.Succeeded)
             {
+                return week;
+            }
+            if (week.Date == null)
+            {
+                return await GetFirstPlayoffGameDateInWeek(regularSeasonEnd.AddDays(ScheduleWeekDays), cancellationToken);
+            }
+            if (week.Date <= regularSeasonEnd)
+            {
+                var weekBefore = await GetFirstPlayoffGameDateInWeek(regularSeasonEnd.AddDays(-ScheduleWeekDays),
+                    cancellationToken);
+                return weekBefore.Succeeded ? (true, weekBefore.Date ?? week.Date) : weekBefore;
+            }
+            return week;
+        }
+
+        /// <summary>
+        /// Gets the first day with a playoff game in the schedule week starting on a day. Succeeded is false when the
+        /// call failed.
+        /// </summary>
+        private async Task<(bool Succeeded, DateOnly? Date)> GetFirstPlayoffGameDateInWeek(DateOnly weekStart,
+            CancellationToken cancellationToken)
+        {
+            var path = "schedule/" + weekStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            try
+            {
+                var response = await _nhlApiClient.GetAsync(path, "", cancellationToken);
+                if ((int)response.StatusCode is < 200 or >= 300)
+                {
+                    _logger.LogWarning("NHL API returned {StatusCode} for {Path}", (int)response.StatusCode, path);
+                    return (false, null);
+                }
+                return (true, NhlSeasonDates.FindFirstPlayoffGameDate(response.Content));
+            }
+            catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) &&
+                                       !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogError(ex, "Failed to read the NHL schedule {Path}", path);
                 return (false, null);
             }
-            var date = games.FirstOrDefault()?["gameDate"] is JsonValue value && value.TryGetValue(out string? gameDate)
-                ? gameDate
-                : null;
-            return (true, date);
+        }
+
+        /// <summary>A game day as the client reads it, like "2026-09-19", or null.</summary>
+        private static string? FormatDate(DateOnly? date)
+        {
+            return date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
         /// <summary>
@@ -842,8 +921,8 @@ namespace HokMob.App.Controllers
         }
 
         /// <summary>
-        /// Adds the game type and the final score to a player's recent games, with one call for all of them. The games
-        /// keep their other stats when that call fails.
+        /// Adds the game type and the final score to a player's recent games, with one team/summary call for all of
+        /// them (see TeamGameScores). The games keep their other stats when that call fails.
         /// </summary>
         private async Task AddGameScores(List<JsonObject> games, CancellationToken cancellationToken)
         {
@@ -863,11 +942,15 @@ namespace HokMob.App.Controllers
                 return;
             }
 
-            var scores = await _nhlStatsApiClient.GetReportAsync("game", new[]
+            // The game report would give the scores directly, but since 2026-12 it only answers a lookup of one game.
+            var teamGames = await _nhlStatsApiClient.GetReportAsync("team/summary", new[]
             {
-                new KeyValuePair<string, string>("cayenneExp", $"id in ({string.Join(",", gameIds)})")
+                new KeyValuePair<string, string>("isAggregate", "false"),
+                new KeyValuePair<string, string>("isGame", "true"),
+                new KeyValuePair<string, string>("limit", (gameIds.Count * 2).ToString(CultureInfo.InvariantCulture)),
+                new KeyValuePair<string, string>("cayenneExp", $"gameId in ({string.Join(",", gameIds)})")
             }, cancellationToken);
-            Merge(games, scores, "gameId", GameScoreFields, "id");
+            TeamGameScores.AddScores(games, teamGames);
         }
 
         /// <summary>
@@ -878,9 +961,7 @@ namespace HokMob.App.Controllers
         /// <param name="extraRows">The second report's rows, or null when that call failed.</param>
         /// <param name="key">The field the reports are matched on.</param>
         /// <param name="fields">The fields to take from the second report.</param>
-        /// <param name="extraKey">The matching field in the second report, when it isn't named like the first one.</param>
-        private static void Merge(List<JsonObject> rows, List<JsonObject>? extraRows, string key, string[] fields,
-            string? extraKey = null)
+        private static void Merge(List<JsonObject> rows, List<JsonObject>? extraRows, string key, string[] fields)
         {
             if (extraRows == null || fields.Length == 0)
             {
@@ -890,7 +971,7 @@ namespace HokMob.App.Controllers
             var extraRowsByKey = new Dictionary<long, JsonObject>();
             foreach (var extraRow in extraRows)
             {
-                var extraRowKey = GetLongValue(extraRow[extraKey ?? key]);
+                var extraRowKey = GetLongValue(extraRow[key]);
                 if (extraRowKey.HasValue)
                 {
                     extraRowsByKey[extraRowKey.Value] = extraRow;

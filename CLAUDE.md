@@ -36,7 +36,8 @@ A request to one of them is a regression.
   [--partial]`, about 15 minutes at api-web's one request a second) and read by `EdgeSeasonService` (see "EDGE season
   data" in `docs/nhl-api.md`). The current season is refreshed with the history file.
 - `HokMob.App/Services/NhlApiClient.cs`: HTTP client with in-memory caching per path root. `NhlSeasonService` gives it
-  the current season, for caching settled score days.
+  the current season, for caching settled score days, from the stats API's `season` report, the same rows
+  `/api/nhl-stats/seasons` starts from (see "Season dates and playoff mode" in `docs/nhl-api.md`).
 - `HokMob.App/Controllers/NhlSearchController.cs`: `/api/nhl-search/player?q=…` → the player search
   (`NhlSearchApiClient`). Only allowlisted query parameters are forwarded. `/api/nhl-search/players` is the header
   search's player index (`NhlPlayerSearchIndexService`), which the browser fuzzy matches and ranks with
@@ -138,8 +139,13 @@ A request to one of them is a regression.
 
 ### Commands
 
-All from `HokMob.App/ClientApp`.
+All from `HokMob.App/ClientApp`, except the backend tests.
 
+- **Backend tests** (`HokMob.App.Tests`, xUnit), from the repo root:
+  `dotnet test HokMob.App.Tests/HokMob.App.Tests.csproj --configuration Release` (Release, because a Debug build of
+  the app runs `npm install` when `node_modules` is missing). They wire the real clients and controllers to fake
+  upstream APIs (`TestBackend` in `TestSupport.cs`) that answer from real responses in `HokMob.App.Tests/Fixtures/`.
+  Add a test there for backend logic you change.
 - **Type-check after every change:** `npx ng build --configuration development` (~10–20s). It catches template type
   errors that `tsc` alone misses.
 - **Unit tests:** run only the specs for the areas you touched, plus the specs of the code that uses what you changed
@@ -155,8 +161,8 @@ All from `HokMob.App/ClientApp`.
   so it grows by gigabytes a week. Run it when it gets large, with no dev server or test run going. The next build is
   slower while the cache refills.
 - **CI** (`.github/workflows/pr-tests.yml`) runs on every pull request: "Client tests" (production `ng build`, which
-  enforces the `angular.json` budgets, then `npm run test:ci`) and "Backend build" (`dotnet build -c Release`). Both
-  have to pass before merging into `master`.
+  enforces the `angular.json` budgets, then `npm run test:ci`) and "Backend build" (`dotnet build -c Release`, then
+  the backend tests). Both have to pass before merging into `master`.
 
 ### Writing tests
 

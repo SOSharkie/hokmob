@@ -31,7 +31,7 @@ syntax or the response fields, so those are written down below (its WADL is at
 | Team power rating and advanced stats (Corsi, Fenwick, 5v5 percentages, PDO) | Stats API team reports, per game (`/api/nhl-stats/team-games`), with Natural Stat Trick's xG per game | Every team's game by game counts in one response, so the browser can rate the league on any day of the season; api-web has no shot attempts by strength |
 | Standings, schedules, team form, next game, live games | api-web | The stats API has no schedules, and whether it has rows during a live game is unverified |
 | Playoff bracket and series | api-web `playoff-bracket`, `playoff-series/*` | Not in the stats API |
-| Season dates (current season, playoff mode) | Stats API `season` and `game` | Every season, not just the current one |
+| Season dates (current season, playoff mode) | Stats API `season`, and api-web `schedule` for the first playoff game | Every season, not just the current one; the `game` report no longer answers a filter by season |
 | Team IDs, names, logos, colors | `NhlTeamUtils` and the logo and color utils | The stats API's `team` report has no logos or colors, and its `triCode` isn't unique (`UTA` is both Utah Hockey Club 59 and Utah Mammoth 68) |
 | Player search | `search.d3.nhle.com` | Active filter, current team and up to 20 results; the stats API's `players` has none of that |
 | Expected goals (xG), Corsi | Natural Stat Trick | Neither NHL API has them per game, and neither has xG |
@@ -124,6 +124,10 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
 
 - **Shape:** `{ data: [...], total }`; a bad query returns `{ message }`. Names are plain strings (no `.default`),
   percentages are 0–1, times are in seconds, and rows have no headshots or logos.
+- **Rejected filters:** a filter a report doesn't allow is HTTP 400 `{"message":"Invalid filter"}` (with
+  `cache-control: no-store`, so Cloudflare doesn't cache it). `NhlStatsApiClient` logs a warning the first time for
+  each report and filter, and at debug level after that, so a report that stops allowing a filter shows up in the
+  logs. The `game` report did in 2026-12 (see its row below).
 - **Parameters:** `cayenneExp` is the filter and is required for the skater and goalie reports (`and`, `=`, `>=`,
   `in (a,b)`, `likeIgnoreCase "mac%"`). `isAggregate=true` sums everything into one row; `isGame=true` gives one row
   per game. `sort` takes a JSON array like `[{"property":"gameDate","direction":"DESC"}]`. URL-encode the spaces in
@@ -143,8 +147,11 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
   with `teamAbbrevs` like `"CGY,VAN"`. Rows have no `gameTypeId`, so query the regular season and the playoffs
   separately.
 - **Per-game rows** (`isGame=true`): newest first when sorted by `gameDate` then `gameId`. They have no `gameTypeId`
-  (read it from the game ID: `2025030414` → `03`) and no score — the `game` report returns the scores for a list of
-  game IDs in one request. Checked field by field against a boxscore (game `2025030414`): every stat matches, saves
+  (read it from the game ID: `2025030414` → `03`) and no score. `team/summary` with `isGame=true&cayenneExp=gameId in
+  (…)` gives the scores of a list of games in one request, two rows a game (`teamId`, `homeRoad` `H` or `R`,
+  `goalsFor`, `goalsAgainst`), which `TeamGameScores` turns into `homeTeamId`, `visitingTeamId`, `homeScore` and
+  `visitingScore`. A shootout's goals aren't in `goalsFor` (4 and 4), so the row with `winsInShootout: 1` gets one
+  more, as in the final score (5-4). The `game` report gave the scores until 2026-12. Checked field by field against a boxscore (game `2025030414`): every stat matches, saves
   by strength included, and both sources give the same HokMob rating.
 - **No preseason rows at all** (see the open items).
 - **Aggregate leaderboards:** any report sorted by one of its fields, e.g. `skater/realtime` by `hits` with
@@ -180,8 +187,8 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
 | `team/summaryshooting` | 5v5 shot attempts: `satFor`, `satAgainst` (Corsi), `usatFor`, `usatAgainst` (Fenwick), and `shots5v5` (shots on goal) |
 | `team/powerplay`, `team/penaltykill` | `powerPlayGoalsFor`, `ppOpportunities`, `shGoalsAgainst`; `ppGoalsAgainst`, `timesShorthanded`, `shGoalsFor` |
 | `team/goalsforbystrength`, `team/goalsagainstbystrength` | `goalsFor5On5`, `goalsAgainst5On5`. A team that scored no goals has **no `goalsforbystrength` row** for that game (113 games in 2025-26), or, since 2026-11, a row with a null `gameId` and null counts |
-| `game` | `homeTeamId`, `visitingTeamId`, `homeScore`, `visitingScore`, `gameStateId`, `gameType`, `gameDate`, `easternStartTime`. **Since 2026-12 it only answers one game** (`cayenneExp=id=2026020001`): any other filter, or none, is HTTP 400 `{"message":"Invalid filter"}`, so a season's games come from api-web's schedule (see [History data](#history-data)) |
-| `season` | `id`, `formattedSeasonId`, `preseasonStartdate`, `startDate`, `regularSeasonEndDate`, `endDate`, `numberOfGames` |
+| `game` | `homeTeamId`, `visitingTeamId`, `homeScore`, `visitingScore`, `gameStateId`, `gameType`, `gameDate`, `easternStartTime`. **Since 2026-12 it only answers one game** (`cayenneExp=id=2026020001`): any other filter, or none, is HTTP 400 `{"message":"Invalid filter"}`, so a season's games come from api-web's schedule (see [History data](#history-data)), a player's recent game scores from `team/summary` (see per-game rows above) and the season dates from `season` (see [Season dates and playoff mode](#season-dates-and-playoff-mode)). Nothing in the app or the scripts uses it |
+| `season` | `id`, `formattedSeasonId`, `preseasonStartdate`, `startDate`, `regularSeasonEndDate`, `endDate`, `numberOfGames`. The dates are the Eastern start time of the first preseason game, the first regular season game and the last regular season game, like `2023-09-23T00:05:00` (a game at 4:05 UTC), so their date part is the game day; `preseasonStartdate` is null without a preseason (2020-21). Still allows `sort`, `limit` and `id=` |
 
 ## Player search
 
@@ -239,7 +246,10 @@ minutes, and today, live games and unsettled days are always refetched.
 
 `NhlStatsApiClient` and `NhlSearchApiClient` cache each upstream URL for 5 minutes, and `NhlPlayerSearchIndexService`
 the header search's player index for 6 hours. A stats endpoint that can't reach
-upstream returns 502 rather than a partial answer.
+upstream returns 502 rather than a partial answer. `/api/nhl-stats/seasons` and `NhlSeasonService`'s season dates
+(which decide whether a settled `score/{date}` day is the current season's) are kept for an hour, and a failure for a
+minute, so a failing upstream isn't asked again on every scoreboard refresh (see
+[Season dates and playoff mode](#season-dates-and-playoff-mode)).
 
 `NaturalStatTrickClient` keeps a game NST marks final with a 24-hour sliding expiration, and anything else (a game
 in progress, or no stats yet) for 3 minutes, or 10 once the key's standard tokens are below half. It keeps a season's
@@ -893,22 +903,37 @@ missed shots only when asked (`includeMissed`).
 ## Season dates and playoff mode
 
 `/api/nhl-stats/seasons` returns `{ seasons: [{ id, firstGameDate, firstPlayoffGameDate }] }` for the two latest
-seasons, newest first. The dates come from the stats API `game` report sorted by `gameDate` (`gameType in (1,2)` for
-the first preseason or regular season game, `gameType=3` for the first playoff game); a date is null while no such
-game is scheduled. Any upstream failure is a 502, because a missing date would look like a season that hasn't
-started.
+seasons, newest first; a date is null while no such game is scheduled. The stats API `game` report gave both dates
+until 2026-12, when it stopped answering a filter by season (see [Stats API queries](#stats-api-queries)).
+
+- **`firstGameDate`** (`NhlSeasonService.GetLatestSeasonsAsync`, `NhlSeasonDates.FromSeasonRow`): the date part of
+  the stats API `season` row's `preseasonStartdate`, or `startDate` for a season without a preseason (2020-21). They
+  are the first game's Eastern start time, so `2023-09-23T00:05:00` (the Melbourne game at 4:05 UTC) is 2023-09-23,
+  the day the schedule and the old `game` report list it on. Checked against the old values for 2020-21 to 2026-27.
+- **`firstPlayoffGameDate`** (`NhlStatsController.GetFirstPlayoffGameDate`): the first day with a `gameType` 3 game in
+  api-web's `schedule/{regularSeasonEndDate}`, which answers that day's week. When that week has none (not scheduled
+  yet), the week after is read too, and when its first playoff day is on or before the regular season's last day (in
+  2020-21 the playoffs started on 2021-05-15 and makeup games ran to 05-19), the week before. Checked against the
+  playoff starts of 2020-21 to 2025-26.
+
+The season rows (one `season` request) are kept for an hour and shared with `NhlSeasonService`'s current season,
+which decides whether a settled `score/{date}` day is cached long-term. The whole `/seasons` response is kept for an
+hour too: one `season` request and one or two `schedule` weeks a season. Any upstream failure is a 502, because a
+missing date would look like a season that hasn't started, and is kept for a minute (the failed season lookup too),
+so the home scoreboard's 10 second refresh doesn't ask upstream again each time.
 
 `DateTimeUtils` turns those into the current season and playoff mode, in local days:
 - The current season is the newest one whose first game is at most **14 days** away or already played (otherwise the
   oldest listed).
 - Playoff mode runs from **2 days** before the current season's first playoff game until the next season starts.
 
-`NhlStatsApiService.getSeasonDates()` shares one request for an hour (a failed one isn't reused), and
+`NhlStatsApiService.getSeasonDates()` shares one request for an hour (a failed one for a minute, like the backend), and
 `getCurrentSeason()` resolves `{ season, isPlayoffMode }` for today. Pages that depend on it wait for it and fall
 back when it fails: home shows the standings summary, `/stats` the regular season without filters, and `/playoffs`
 the latest bracket that has series.
 
-2026-27 dates: preseason from 2026-09-19, regular season from 2026-09-29. The 2025-26 playoffs are all finished.
+2026-27 dates: preseason from 2026-09-19, regular season from 2026-09-29 to 2027-04-10, no playoff games scheduled
+yet (2026-12-04). The 2025-26 playoffs started on 2026-04-18 and are all finished.
 
 ## History data
 
@@ -962,10 +987,10 @@ file holds the rating's inputs, not ratings, so a formula change shows up on the
   `skater/summaryshooting` for the 5v5 Corsi (`satFor`, `satAgainst`) and Fenwick (`usatFor`, `usatAgainst`) counts,
   which aren't rated yet (#120). Goalies: `goalie/summary` (`timeOnIce`, and `gamesStarted` and `wins` for the
   rating's win and shutout bonuses, since file version 2, and the goalie's own `goals` and `assists` since version 3)
-  and `goalie/savesByStrength`. The `game` report gives each
-  game's date, teams and score. The reports are merged by `playerId` + `gameId`.
+  and `goalie/savesByStrength`. api-web's schedule gives each
+  game's date, teams and score (`nhl-season-games.js`). The reports are merged by `playerId` + `gameId`.
 - **Paging:** the stats API returns 100 rows per request (see its parameters), so every query is read in pages of
-  100, sorted by `playerId` then `gameId` (the `game` report by `id`), by `stats-api-pages.js`, which the play-by-play
+  100, sorted by `playerId` then `gameId`, by `stats-api-pages.js`, which the play-by-play
   script shares. It reads a query again when its `total` changes between pages, and fails when the rows don't add up
   to the total or repeat a key, or when a query reaches the 10,000 row cap. A regular season is about 47,000 skater
   game rows, so the skater reports are asked for per team (`seasonId=20252026 and gameTypeId=2 and teamId=<id>`,

@@ -477,16 +477,34 @@ describe('NhlStatsApiService', () => {
       await rejection;
     });
 
-    it('should log, reject and not reuse a failed request', async () => {
+    it('should log, reject and reuse a failed request for a minute, then ask again', async () => {
+      setToday(2026, 9, 16);
       const currentSeason = service.getCurrentSeason();
       const rejection = expectAsync(currentSeason).toBeRejectedWith(jasmine.objectContaining({status: 502}));
       httpMock.expectOne(seasonsUrl).flush('Bad gateway', {status: 502, statusText: 'Bad Gateway'});
       await rejection;
-      expect(console.error).toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledTimes(1);
 
+      // The scoreboard's 10 second refresh within the minute gets the same failure without a request
+      jasmine.clock().tick(NhlStatsApiService.seasonDatesFailureMaxAge - 10 * 1000);
+      await expectAsync(service.getCurrentSeason()).toBeRejectedWith(jasmine.objectContaining({status: 502}));
+      httpMock.expectNone(seasonsUrl);
+      expect(console.error).toHaveBeenCalledTimes(1);
+
+      jasmine.clock().tick(10 * 1000);
       const retry = service.getSeasonDates();
       httpMock.expectOne(seasonsUrl).flush(mockSeasonDates());
       expect((await retry).length).toBe(2);
+    });
+
+    it('should keep a successful request for an hour, not just the failure minute', async () => {
+      setToday(2026, 9, 16);
+      const first = service.getSeasonDates();
+      httpMock.expectOne(seasonsUrl).flush(mockSeasonDates());
+      await first;
+      jasmine.clock().tick(NhlStatsApiService.seasonDatesFailureMaxAge * 10);
+      await service.getSeasonDates();
+      httpMock.expectNone(seasonsUrl);
     });
   });
 });

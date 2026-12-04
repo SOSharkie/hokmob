@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace HokMob.App.Services
@@ -41,6 +43,17 @@ namespace HokMob.App.Services
         private const int MaxPagedAttempts = 3;
 
         private static readonly SemaphoreSlim PageRequests = new(MaxConcurrentPages);
+
+        /// <summary>The message of the stats API's 400 for a filter a report doesn't allow.</summary>
+        private const string InvalidFilterMessage = "Invalid filter";
+
+        /// <summary>
+        /// The report and filter pairs already logged as rejected (LogRejectedFilter), up to MaxRejectedFiltersLogged,
+        /// since filters with IDs in them are new each time.
+        /// </summary>
+        private static readonly ConcurrentDictionary<string, byte> RejectedFilters = new();
+
+        private const int MaxRejectedFiltersLogged = 1000;
 
         /// <summary>
         /// The paged report read in flight for each query, so concurrent callers share one: a full season of team games
@@ -212,6 +225,13 @@ namespace HokMob.App.Services
                 using var response = await _httpClient.GetAsync(relativeUrl, cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
+                    if (response.StatusCode == HttpStatusCode.BadRequest &&
+                        (await response.Content.ReadAsStringAsync(cancellationToken))
+                        .Contains(InvalidFilterMessage, StringComparison.OrdinalIgnoreCase))
+                    {
+                        LogRejectedFilter(relativeUrl);
+                        return null;
+                    }
                     _logger.LogWarning("NHL stats API returned {StatusCode} for {Url}", (int)response.StatusCode, relativeUrl);
                     return null;
                 }
@@ -231,6 +251,29 @@ namespace HokMob.App.Services
             {
                 _logger.LogError(ex, "Failed to reach the NHL stats API for {Url}", relativeUrl);
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// Logs a query the stats API rejected with 400 "Invalid filter": a warning the first time for each report and
+        /// filter, so a report that stops allowing a filter shows up in the logs without flooding them (the game report
+        /// did in 2026-12, see "Stats API queries" in docs/nhl-api.md), and at debug level after that.
+        /// </summary>
+        private void LogRejectedFilter(string relativeUrl)
+        {
+            var queryStart = relativeUrl.IndexOf('?');
+            var report = queryStart < 0 ? relativeUrl : relativeUrl[..queryStart];
+            var query = QueryHelpers.ParseQuery(queryStart < 0 ? "" : relativeUrl[queryStart..]);
+            var filter = query.TryGetValue("cayenneExp", out var values) ? values.ToString() : "";
+            if (RejectedFilters.Count < MaxRejectedFiltersLogged && RejectedFilters.TryAdd(report + "?" + filter, 0))
+            {
+                _logger.LogWarning(
+                    "NHL stats API rejected the filter \"{Filter}\" of the {Report} report as invalid; the report may no longer allow it ({Url})",
+                    filter, report, relativeUrl);
+            }
+            else
+            {
+                _logger.LogDebug("NHL stats API returned 400 Invalid filter for {Url}", relativeUrl);
             }
         }
 
