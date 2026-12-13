@@ -611,7 +611,9 @@ declared in `AppModule`.
   numbers behind it, and the top line stat in the trend's color (green, red or gray, as text: a filled box behind a number means a rating, so only a rating stat is
   one). Below it, the last 10 games: a team's results, or one bar per game of a player's stat (points, goals, shots, ice
   time, rating, or goals saved above average, from a middle line), with the trend's games highlighted and each game's
-  score or value in its tooltip. The whole card links to the player page, or the team page's trends tab
+  score or value in its tooltip. A team trend about a count of goals (scoring, goals against, power play goals, and a
+  league rank in one of them) draws its goals in each game as bars too (`teamGoalBars`), with the game's score in the
+  tooltip. The whole card links to the player page, or the team page's trends tab
   (`?tab=trends`).
 - **States:** five placeholder cards a column while the file loads, a message when it can't be loaded, and another when
   the season has no final games yet.

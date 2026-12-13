@@ -198,6 +198,39 @@ describe('SeasonTrendsUtils', () => {
           .toBe(rank.headline.includes(' rank 1st ') ? 'up' : 'down'));
     });
 
+    it("should draw a team's goals for or against as bars, the two weeks' games in the trend", () => {
+      const history = derivedSeasonHistoryWithRepeatedGame(shutoutGameId, 5);
+      const scoring = SeasonTrendsUtils.getTeamTrends(history, null, bruinsId).trends
+          .find(trend => trend.type === 'scoring');
+      expect(scoring.formKind).toBe('bars');
+      expect(scoring.formLabel).toBe('Goals for');
+      // The 6-5 overtime loss in Carolina, then 6 shutout wins
+      expect(scoring.form.map(game => game.label)).toEqual(['5', '4', '4', '4', '4', '4', '4']);
+      expect(scoring.form.map(game => game.value)).toEqual([5, 4, 4, 4, 4, 4, 4]);
+      expect(scoring.form.every(game => game.inTrend)).toBeTrue();
+      expect(scoring.form[0].note).toBe('OT 5-6');
+
+      const leaking = SeasonTrendsUtils.getTeamTrends(history, null, devilsId).trends
+          .find(trend => trend.type === 'goals-against');
+      expect(leaking.formKind).toBe('bars');
+      expect(leaking.formLabel).toBe('Goals against');
+      expect(leaking.form.slice(-6).map(game => game.value)).toEqual([4, 4, 4, 4, 4, 4]);
+      expect(leaking.form[leaking.form.length - 1].note).toBe('L 0-4');
+    });
+
+    it("should draw a league rank in goals as bars, and power play goals with the game's score", () => {
+      const trends = SeasonTrendsUtils.getTeamTrends(derivedSeasonHistoryWithRepeatedGame(shutoutGameId, 5), null,
+          bruinsId, 20).trends.filter(trend => trend.type === 'league-rank');
+      // The stats the Bruins' own trends don't already tell: their goal differential, scoring and goals against do
+      expect(trends.map(trend => trend.headline.replace(/^The Bruins rank \d+\w+ in /, ''))).toEqual(
+          jasmine.arrayWithExactContents(['power play goals', '5v5 shot share']));
+      expect(trends.find(trend => trend.headline.endsWith(' in 5v5 shot share')).formKind).toBe('results');
+      const powerPlay = trends.find(trend => trend.headline.endsWith(' in power play goals'));
+      expect(powerPlay.formKind).toBe('bars');
+      expect(powerPlay.formLabel).toBe('Power play goals');
+      powerPlay.form.forEach(game => expect(game.note).toMatch(/^(W|OT|L) \d+-\d+, \d+ power play goals?$/));
+    });
+
     it('should give no trends to a team without a game in the two weeks', () => {
       // Washington only played the fixture's November game
       expect(SeasonTrendsUtils.getTeamTrends(mockSeasonHistory(), null, 15).trends).toEqual([]);

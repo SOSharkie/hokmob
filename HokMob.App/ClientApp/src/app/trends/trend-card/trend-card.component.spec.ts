@@ -111,6 +111,17 @@ describe('TrendCardComponent', () => {
     expect(all('.bar-box')[0].getAttribute('title')).toBe('Apr 7 @ CAR: 2 points');
   });
 
+  it("should draw a team's goals as bars, with each game's score", () => {
+    const history = derivedSeasonHistoryWithRepeatedGame(2025021292, 5);
+    show(SeasonTrendsUtils.getTeamTrends(history, null, 6).trends.find(trend => trend.type === 'scoring'));
+    expect(element('.form-stat').textContent.trim()).toBe('Goals for');
+    expect(element('.results')).toBeNull();
+    expect(all('.bar-value').map(value => value.textContent.trim())).toEqual(['5', '4', '4', '4', '4', '4', '4']);
+    expect(component.bars.map(bar => bar.height)).toEqual([100, 80, 80, 80, 80, 80, 80]);
+    expect(all('.bar-box')[0].getAttribute('title')).toBe('Apr 7 @ CAR: OT 5-6');
+    expect(all('.bar-box')[1].getAttribute('title')).toBe('Apr 14 vs NJD: W 4-0');
+  });
+
   it('should draw negative bars below the middle line', () => {
     show(playerTrend('Jeremy Swayman'));
     const [overtime, ...shutouts] = component.bars;
