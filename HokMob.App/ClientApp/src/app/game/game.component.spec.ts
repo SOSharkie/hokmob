@@ -183,6 +183,22 @@ describe('GameComponent', () => {
     expect(text('.game-tv-container .info-label')).toBe('ABC');
   });
 
+  it('should show ESPN+ for a game without a US national broadcast, except in the viewer\'s market', async () => {
+    open('2025021057');
+    const bundle = mockGameBundle(2025021057);
+    // STL @ WPG without NHLN, so only TSN3 and FDSNMW
+    bundle.landing.tvBroadcasts = bundle.landing.tvBroadcasts.filter(broadcast => broadcast.network !== 'NHLN');
+    flushBundle('2025021057', bundle);
+    await settle();
+    flushScore('2026-03-15', mockRegularSeasonScoreResponse());
+    await settle();
+    expect(text('.game-tv-container .info-label')).toBe('ESPN+');
+
+    component.landing.awayTeam.id = 28;
+    fixture.detectChanges();
+    expect(text('.game-tv-container .info-label')).toBe('TSN3');
+  });
+
   it('should hide the TV network when the game has no broadcasts', async () => {
     open('2025030414');
     const bundle = mockGameBundle(2025030414);
@@ -726,7 +742,8 @@ describe('GameComponent', () => {
     flushClubSchedule('BOS', 20262027);
     flushClubSchedule('UTA', 20262027);
     await settle();
-    expect(text('.info-label')).toBe('NESN');
+    // Only on NESN, out of the viewer's market
+    expect(text('.info-label')).toBe('ESPN+');
     // No score or Natural Stat Trick request for a future regular season game
     httpMock.expectNone(request => request.url.startsWith('/api/nhl/score/'));
     httpMock.expectNone(request => request.url.startsWith('/api/nst/'));
