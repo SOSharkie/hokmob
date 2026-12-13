@@ -171,6 +171,30 @@ describe('GameComponent', () => {
     return element(selector)?.textContent.replace(/\s+/g, ' ').trim();
   }
 
+  it('should show the US national network ahead of the others', async () => {
+    open('2025030414');
+    const bundle = mockGameBundle(2025030414);
+    bundle.landing.tvBroadcasts.reverse();
+    flushBundle('2025030414', bundle);
+    await settle();
+    flushScore('2026-06-09');
+    await settle();
+
+    expect(text('.game-tv-container .info-label')).toBe('ABC');
+  });
+
+  it('should hide the TV network when the game has no broadcasts', async () => {
+    open('2025030414');
+    const bundle = mockGameBundle(2025030414);
+    bundle.landing.tvBroadcasts = [];
+    flushBundle('2025030414', bundle);
+    await settle();
+    flushScore('2026-06-09');
+    await settle();
+
+    expect(element('.game-tv-container')).toBeNull();
+  });
+
   it('should load a real regulation game and show its header and game info', async () => {
     open('2025021057');
     flushBundle('2025021057', mockGameBundle(2025021057));

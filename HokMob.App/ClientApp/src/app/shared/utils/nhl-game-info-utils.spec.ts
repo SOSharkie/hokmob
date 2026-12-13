@@ -1,6 +1,6 @@
 import {NhlGameInfoUtils} from "@shared/utils/nhl-game-info-utils";
 import {NhlGameStateEnum} from "@shared/enums/nhl-game-state.enum";
-import {SeriesStatus} from "@shared/models/nhl-web-api/common.model";
+import {SeriesStatus, TvBroadcast} from "@shared/models/nhl-web-api/common.model";
 import {NhlGameTypeEnum} from "@shared/enums/nhl-game-type.enum";
 import {ClubScheduleGame} from "@shared/models/nhl-web-api/club-schedule.model";
 import {
@@ -9,6 +9,7 @@ import {
   mockClubScheduleSeason,
   mockFutureGame,
   mockGameLanding,
+  mockGoalieAssistLanding,
   mockPlayoffGame,
   mockRegulationFinal
 } from "@shared/testing/nhl-api-mocks/nhl-api-mocks";
@@ -245,6 +246,69 @@ describe('NhlGameInfoUtils', () => {
 
     it('should return nothing without a game', () => {
       expect(NhlGameInfoUtils.toScoreGame(null)).toBeUndefined();
+    });
+  });
+
+  describe('broadcast order', () => {
+    /** The broadcasts of the first game in a real club schedule whose networks include all of the given ones. */
+    function broadcastsWith(team: 'BOS' | 'UTA', season: 20252026 | 20262027, ...networks: string[]): TvBroadcast[] {
+      return mockClubScheduleSeason(team, season).games.map(game => game.tvBroadcasts)
+        .find(broadcasts => networks.every(network => broadcasts.some(broadcast => broadcast.network === network)));
+    }
+
+    const networks = (broadcasts: TvBroadcast[]) => broadcasts.map(broadcast => broadcast.network);
+
+    it('should put a US national network ahead of Canadian national and local networks', () => {
+      // Listed as SN, NHLN, NESN, FDSNOH
+      const broadcasts = broadcastsWith('BOS', 20252026, 'SN', 'NHLN', 'FDSNOH');
+      expect(networks(NhlGameInfoUtils.sortBroadcasts(broadcasts))).toEqual(['NHLN', 'SN', 'FDSNOH', 'NESN']);
+      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts)).toBe('NHLN');
+    });
+
+    it('should put US national TV ahead of US streaming, and ESPN+ first among the streaming services', () => {
+      const tnt = broadcastsWith('BOS', 20252026, 'TNT', 'truTV', 'HBO MAX', 'SN', 'TVAS');
+      expect(networks(NhlGameInfoUtils.sortBroadcasts([...tnt].reverse())))
+        .toEqual(['TNT', 'truTV', 'HBO MAX', 'SN', 'TVAS', 'MSG-B', 'NESN']);
+
+      const espnPlus = broadcastsWith('UTA', 20262027, 'ESPN+');
+      expect(networks(NhlGameInfoUtils.sortBroadcasts([...espnPlus].reverse()))).toEqual(['ESPN+', 'HULU', 'Disney+']);
+    });
+
+    it('should put ABC first in a Stanley Cup Final game in any order', () => {
+      const broadcasts = mockGameLanding(2025030414).tvBroadcasts.reverse();
+      expect(networks(NhlGameInfoUtils.sortBroadcasts(broadcasts))).toEqual(['ABC', 'CBC', 'SN', 'TVAS']);
+      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts)).toBe('ABC');
+    });
+
+    it('should put a Canadian national network ahead of local networks', () => {
+      const broadcasts = mockGameLanding(2026020010).tvBroadcasts.reverse();
+      expect(networks(NhlGameInfoUtils.sortBroadcasts(broadcasts))).toEqual(['TVAS', 'The Spot', 'MSG']);
+    });
+
+    it('should keep local networks in sequence order when there is no national broadcast', () => {
+      const broadcasts = mockGoalieAssistLanding().tvBroadcasts.reverse();
+      expect(networks(NhlGameInfoUtils.sortBroadcasts(broadcasts))).toEqual(['FDSNW', 'MSGSN', 'KCAL']);
+      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts)).toBe('FDSNW');
+    });
+
+    it('should not change the given array', () => {
+      const broadcasts = mockGameLanding(2025030414).tvBroadcasts.reverse();
+      NhlGameInfoUtils.sortBroadcasts(broadcasts);
+      expect(networks(broadcasts)).toEqual(['TVAS', 'SN', 'CBC', 'ABC']);
+    });
+
+    it('should trim the network name and skip blank ones', () => {
+      const broadcasts = mockGoalieAssistLanding().tvBroadcasts;
+      broadcasts[0].network = '  ';
+      broadcasts[1].network = 'MSGSN ';
+      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts)).toBe('MSGSN');
+      expect(NhlGameInfoUtils.sortBroadcasts(broadcasts).length).toBe(2);
+    });
+
+    it('should handle a game with no broadcasts', () => {
+      expect(NhlGameInfoUtils.sortBroadcasts([])).toEqual([]);
+      expect(NhlGameInfoUtils.sortBroadcasts(null)).toEqual([]);
+      expect(NhlGameInfoUtils.getPrimaryNetwork(undefined)).toBe('');
     });
   });
 });

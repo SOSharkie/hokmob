@@ -178,10 +178,11 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * The first TV network broadcasting the game, like "NHLN", or empty if there is none.
+   * The most widely aired network broadcasting the game, like "TNT" (US national first, then ESPN+, Canadian national
+   * and local), or empty if there is none.
    */
   public get tvInfo(): string {
-    return this.landing?.tvBroadcasts?.[0]?.network ?? "";
+    return NhlGameInfoUtils.getPrimaryNetwork(this.landing?.tvBroadcasts);
   }
 
   public get liveGame(): boolean {
