@@ -143,6 +143,25 @@ export class SeasonTrendsUtils {
   /** The games a trend's strip shows. */
   public static readonly formGames = 10;
 
+  /**
+   * The team trends about a count of goals, whose strip is one bar per game of those goals rather than the results:
+   * a team scoring a bunch or leaking goals shows how many in each game. Also a league rank in one of these stats.
+   */
+  private static readonly teamGoalBars: Partial<Record<TrendType, {
+    formLabel: string,
+    value: (game: TeamGameLine) => number,
+    /** What the tooltip adds to the game's score, if the score doesn't already tell it. */
+    note?: (game: TeamGameLine) => string
+  }>> = {
+    "scoring": {formLabel: "Goals for", value: game => game.goalsFor},
+    "goals-against": {formLabel: "Goals against", value: game => game.goalsAgainst},
+    "power-play": {
+      formLabel: "Power play goals",
+      value: game => game.powerPlayGoals,
+      note: game => SeasonTrendsUtils.count(game.powerPlayGoals, "power play goal")
+    }
+  };
+
   /** The lowest score a trend can have and still be shown, while there are enough above it. */
   public static readonly minScore = 1;
 
@@ -668,7 +687,7 @@ export class SeasonTrendsUtils {
           Math.min(0.29, 0.05 + 0.15 * Math.abs(z)), {
             ...text,
             headline: "The " + name + " rank " + SeasonTrendsUtils.getOrdinal(rank) + " in " + stat.name
-          });
+          }, undefined, stat.type);
     });
   }
 
@@ -785,15 +804,18 @@ export class SeasonTrendsUtils {
   }
 
   /**
-   * A team trend, with its last games' results as the strip.
+   * A team trend, with its last games as the strip: their results, or for a trend about a count of goals
+   * (`teamGoalBars`), one bar per game of those goals.
    *
    * @param streakLength - For a streak, its games, which the strip highlights; otherwise the two weeks' games are.
+   * @param stat - The stat the strip draws, when it isn't the trend's own type: a league rank's.
    */
   private static teamTrend(team: TeamWindowStats, type: TrendType, direction: TrendDirection, score: number,
                            text: TrendText,
-                           streakLength?: number): SeasonTrend {
+                           streakLength?: number, stat: TrendType = type): SeasonTrend {
     const games = team.games.slice(-SeasonTrendsUtils.formGames);
     const recentIds = new Set((streakLength ? team.games.slice(-streakLength) : team.recent).map(game => game.gameId));
+    const goalBars = SeasonTrendsUtils.teamGoalBars[stat];
     return {
       type,
       subject: "team",
@@ -802,18 +824,22 @@ export class SeasonTrendsUtils {
       name: NhlTeamUtils.getTeam(team.teamId)?.name,
       score,
       ...text,
-      formKind: "results",
-      formLabel: "Results",
-      form: games.map(game => ({
-        gameId: game.gameId,
-        date: game.date,
-        opponentId: game.opponentId,
-        isHome: game.isHome,
-        label: game.result,
-        value: game.goalsFor - game.goalsAgainst,
-        note: game.result + " " + game.goalsFor + "-" + game.goalsAgainst,
-        inTrend: recentIds.has(game.gameId)
-      }))
+      formKind: goalBars ? "bars" : "results",
+      formLabel: goalBars?.formLabel ?? "Results",
+      form: games.map(game => {
+        const score = game.result + " " + game.goalsFor + "-" + game.goalsAgainst;
+        const value = goalBars ? goalBars.value(game) : game.goalsFor - game.goalsAgainst;
+        return {
+          gameId: game.gameId,
+          date: game.date,
+          opponentId: game.opponentId,
+          isHome: game.isHome,
+          label: goalBars ? String(value) : game.result,
+          value,
+          note: goalBars?.note ? score + ", " + goalBars.note(game) : score,
+          inTrend: recentIds.has(game.gameId)
+        };
+      })
     };
   }
 

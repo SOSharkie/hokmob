@@ -22,7 +22,10 @@ export type TrendType =
     // Only on a team's trends tab, when nothing else about the team stands out
     "recent-form" | "league-rank";
 
-/** How a trend's recent games are drawn: a team's results (W, OT, L) or one bar per game. */
+/**
+ * How a trend's recent games are drawn: a team's results (W, OT, L), or one bar per game (a player's stat, or the goals
+ * of a team trend about goals).
+ */
 export type TrendFormKind = "results" | "bars";
 
 /** One game of a trend's recent games strip. */
@@ -73,7 +76,7 @@ export interface SeasonTrend {
   /** How much the trend stands out, about a standard deviation's worth per point; the page shows the highest. */
   score: number;
   formKind: TrendFormKind;
-  /** What the strip shows: "Results" for a team, or the bars' stat, like "Points". */
+  /** What the strip shows: "Results", or the bars' stat, like "Points" or "Goals against". */
   formLabel: string;
   /** The subject's last games, oldest first. */
   form: TrendFormGame[];
