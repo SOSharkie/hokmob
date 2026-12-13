@@ -90,6 +90,7 @@ import { BestGamesComponent } from './players/best-games/best-games.component';
 import {SeasonHistoryService} from "@shared/services/season-history.service";
 import {EdgeSeasonService} from "@shared/services/edge-season.service";
 import {NaturalStatTrickService} from "@shared/services/natural-stat-trick.service";
+import {EspnService} from "@shared/services/espn.service";
 import {TeamRatingService} from "@shared/services/team-rating.service";
 
 @NgModule({
@@ -190,6 +191,7 @@ import {TeamRatingService} from "@shared/services/team-rating.service";
     SeasonHistoryService,
     EdgeSeasonService,
     NaturalStatTrickService,
+    EspnService,
     TeamRatingService
   ],
   bootstrap: [AppComponent]

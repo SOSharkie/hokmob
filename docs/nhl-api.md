@@ -1,7 +1,7 @@
 # NHL APIs
 
-Everything on the site comes from two public NHL APIs plus the player search host, and a live or finished game's
-expected goals and Corsi from Natural Stat Trick. All of them are called through the backend, so Angular only ever uses relative
+Everything on the site comes from two public NHL APIs plus the player search host, a live or finished game's
+expected goals and Corsi from Natural Stat Trick, and a game's ESPN+ links from ESPN. All of them are called through the backend, so Angular only ever uses relative
 `/api/...` URLs.
 
 | API | Host | Proxy | Used for |
@@ -10,6 +10,7 @@ expected goals and Corsi from Natural Stat Trick. All of them are called through
 | Stats API | `api.nhle.com/stats/rest/en` | `/api/nhl-stats/*`, `/api/nhl-search/players` | per-season and per-game player stats, the header search's player index, every player's season (for percentiles), team season stats, hits and shots leaders, season dates, draft career stats |
 | Player search | `search.d3.nhle.com` | `/api/nhl-search/player` | header search, for the players the player index doesn't have |
 | Natural Stat Trick | `data.naturalstattrick.com` | `/api/nst/game/{gameId}`, `/api/nst/team-games?season=`, `/api/nst/players?season=` | a live or finished game's expected goals (xG) and Corsi, for teams and skaters, every team's xG in each game of a season, for the power rating, and every skater's season stats the NHL doesn't have, for the player page (see [Natural Stat Trick](#natural-stat-trick)) |
+| ESPN | `site.web.api.espn.com`, `watch.product.api.espn.com` | `/api/espn/game?date=&home=&away=` | a game of today's ESPN game page and, while it's live, its ESPN+ stream (see [TV networks and ESPN+](#tv-networks-and-espn)) |
 
 Reference: [Zmalski/NHL-API-Reference](https://github.com/Zmalski/NHL-API-Reference/blob/main/README.md). It documents
 api-web well. For the stats API it lists endpoints and query parameters but not the report names, the `cayenneExp`
@@ -43,7 +44,7 @@ syntax or the response fields, so those are written down below (its WADL is at
 | Page | Requests |
 |---|---|
 | Home | `score/{YYYY-MM-DD}` (scoreboard, polled every 10s), `standings/now`, `playoff-series/carousel/{season}` plus `playoff-bracket/{year}` for seed ranks, `/api/nhl-stats/seasons` |
-| Game | `gamecenter/{id}/landing`, `/play-by-play`, `/boxscore`, `/right-rail`; `score/{gameDate}` for a playoff game's `seriesStatus` (only `score` has it); `club-schedule-season/{abbrev}/{season}` for team form; `club-stats/{abbrev}/{season}/{gameType}` for a future game's season leaders (see [Season leaders](#season-leaders)); `/api/nhl-stats/team-games` and `/api/nst/team-games` for a future game's power rating card; `player/{id}/landing` for the player dialog; `/api/nst/game/{id}` for a live or finished game's xG and Corsi (the game stats card, the shot maps and the player dialog) |
+| Game | `gamecenter/{id}/landing`, `/play-by-play`, `/boxscore`, `/right-rail`; `score/{gameDate}` for a playoff game's `seriesStatus` (only `score` has it); `club-schedule-season/{abbrev}/{season}` for team form; `club-stats/{abbrev}/{season}/{gameType}` for a future game's season leaders (see [Season leaders](#season-leaders)); `/api/nhl-stats/team-games` and `/api/nst/team-games` for a future game's power rating card; `player/{id}/landing` for the player dialog; `/api/nst/game/{id}` for a live or finished game's xG and Corsi (the game stats card, the shot maps and the player dialog); `/api/espn/game` for a live game, or a future game of today, shown on ESPN+ (see [TV networks and ESPN+](#tv-networks-and-espn)) |
 | Team | `standings/now` (division, conference and season), `club-schedule-season/{abbrev}/now` (schedule and form), `score/{date}` for the next game, `/api/nhl-stats/teams`. The standings tab loads `standings/now` again for its type, the player stats tab `/api/nhl-stats/team-players?teamId=&season=&gameType=2` and the season's `assets/history/{season}-2.json` when it has one, the team stats tab `/api/nhl-stats/team-games?season=&gameType=2` and `/api/nst/teams?season=`, and the trends tab the newest season's `assets/history/{season}-2.json` (see [Team page](#team-page) and [Team power rating](#team-power-rating)) |
 | Player | `player/{id}/landing`, `/api/nhl-stats/player/{id}?position=skater` or `goalie` (a skater's recent games carry `totalFaceoffs`, `totalPrimaryAssists` / `totalSecondaryAssists`, `ppAssists` and `penaltiesDrawn` for the HokMob rating; a goalie's carry `goals` and `assists`, with no assist split), and the featured season's `assets/history/{season}-2.json` when it has one, for the regular season card's rating column (see [History data](#history-data)), and `/api/nhl-stats/league-players?season=&gameType=2&position=skater` or `goalie` for the featured season, for the traits and season performance cards (see [Player traits](#player-traits)), with `/api/nst/players?season=` (skaters only, for both cards), a skater's `assets/edge/{season}-2.json` (from 2021-22) for the traits card's Speed (see [EDGE season data](#edge-season-data)), and `edge/skater-detail/{id}/{season}/2` or `edge/goalie-detail/...` (from 2021-22) for the season performance card (see [Season performance](#season-performance)) |
 | Stats | `standings/now` (for the season ID), `skater-stats-leaders/{season}/{gameType}`, `goalie-stats-leaders/{season}/{gameType}`, `/api/nhl-stats/leaders` (hits and shots), `/api/nhl-stats/seasons` |
@@ -245,7 +246,11 @@ upstream returns 502 rather than a partial answer.
 in progress, or no stats yet) for 3 minutes, or 10 once the key's standard tokens are below half. It keeps a season's
 team game logs and its skaters for an hour (a day for a past season, which no longer changes), and a failed one for 5
 minutes. See [Natural Stat Trick](#natural-stat-trick)
-for why. `NaturalStatTrickService.getPlayers` keeps a season's skaters 5 minutes in the browser, like
+for why.
+
+`EspnApiClient` keeps what it reads from a day's ESPN scoreboard and from ESPN Watch's live streams for a minute (not
+the responses: Watch's is about 600 KB), and nothing when ESPN fails, and `/api/espn/game` lets the browser keep its
+answer a minute. `NaturalStatTrickService.getPlayers` keeps a season's skaters 5 minutes in the browser, like
 `NhlStatsApiService.getLeaguePlayers`.
 
 ### Surviving an api-web outage
@@ -280,6 +285,9 @@ it flood the NHL's APIs (which could get the server's address blocked) or spend 
   HttpClient would resolve to a path outside the allowed roots, answers 404. The query string is rebuilt rather than
   forwarded: only the leaders roots take one (`limit` 1-100 and `categories`), and anything else is dropped, so a made
   up parameter can't skip the cache (whose key includes it).
+- **ESPN:** `/api/espn/game` takes a date within a day of today (UTC) and two 3-letter abbreviations, and answers 400
+  for anything else, so ESPN's scoreboard is only ever read for 3 days. Its links are built from ESPN's numeric game
+  ID and the stream's GUID, never passed through from ESPN.
 - **Seasons** are refused past next year's (400), and NST's game IDs must be a real regular season number (1-1400) or
   playoff number (round 1-4, series 1-8, game 1-7). See [Natural Stat Trick](#natural-stat-trick) for its budget.
 - **Paged stats reports** (team games, league players) are read once for concurrent callers, like api-web's URLs, so a
@@ -1293,6 +1301,39 @@ including 3 overtime and 2 shootout games, and `S.J`, `L.A` and `T.B`: all 1086 
 goalies have no event map) and a shot from 9ft behind the net. Each team's shots added up to its NST xG within
 rounding, except the two teams whose goalie shot: NST's team totals count his shot (about 0.8 xG each). Two shooters
 had two shots in the same second, paired by distance.
+
+## TV networks and ESPN+
+
+The game page's TV label shows one of the game's `tvBroadcasts` (`NhlGameInfoUtils.getPrimaryNetwork`). api-web lists
+them in no useful order (a Bruins game lists SN before NHL Network), so they're sorted by `market` (`N` is national,
+`H` and `A` the teams' local markets) and `countryCode`, each group in the NHL's `sequenceNumber` order:
+
+1. US national TV: ABC, TNT, ESPN, NHL Network (also ESPN2, TBS, truTV)
+2. US national streaming: ESPN+, then Hulu, HBO Max, Disney+
+3. Canadian national: CBC, SN, TVAS, ...
+4. Local and team networks
+
+**ESPN+ fallback:** api-web lists ESPN+ only when it's a game's national broadcast, but ESPN+ streams every game out of
+the teams' local markets, and ESPN's own scoreboard lists ESPN+ for all of them. So a game with broadcasts but none in
+the first two groups shows "ESPN+", unless one of the teams is the viewer's, where ESPN+ blacks it out: then the
+viewer's team's own local network shows (the home one at home, the away one away), ahead of a Canadian national one.
+The app can't tell a visitor's location without asking (only the time zone and language, which don't tell markets
+apart), so the viewer's team is San Jose (`NhlGameInfoUtils.viewerMarketTeamId`), where most visitors are. A game with
+no broadcasts listed yet shows none.
+
+**ESPN+ links:** for a live game, or a future game of today, shown on ESPN+, the game page asks `/api/espn/game` (date
+and both teams). `EspnController` finds the game on ESPN's scoreboard of that day
+(`site.web.api.espn.com/apis/v2/scoreboard/header?sport=hockey&league=nhl&dates=YYYYMMDD`), whose abbreviations
+differ from the NHL's for LA, NJ, SJ, TB and UTAH (`EspnApiClient.ToNhlAbbrev`). It answers ESPN's game page, and
+while the game is live, its stream: ESPN Watch's home page (`watch.product.api.espn.com/api/product/v3/watchespn/web/home`)
+lists every live ESPN+ game (`isEvent`, `eventId`) with its streams, and the first ESPN+ one (`source.id` `BAM_DTC`,
+the home broadcast first) opens at `https://www.espn.com/watch/player?id={stream id}`. Upcoming games aren't on that
+page, and `/watchespn/index?gameId=` only opens ESPN Watch's front page, so a future game links to its ESPN game page,
+which shows a stream button once the game starts. A live game without a stream asks again once a minute.
+
+When ESPN lists the game on ESPN+, the TV label links there and the watch button becomes "Watch on ESPN+". Otherwise
+(ESPN has no such game, fails, or doesn't list ESPN+) the label is plain text and the button goes to NHL.com. Neither
+ESPN API is documented, so anything unexpected in them is skipped rather than failing.
 
 ## Open items
 

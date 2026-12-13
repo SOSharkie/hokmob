@@ -9,7 +9,8 @@ Data comes from api-web (`api-web.nhle.com/v1`), the stats API (`api.nhle.com/st
 (`search.d3.nhle.com`), all through the backend. A live or finished game's expected goals and Corsi come from Natural
 Stat Trick (`data.naturalstattrick.com`), which runs a few minutes behind a live game. Its access key must never be committed, and its usage tokens are limited (about 180
 pages an hour): don't loop requests to it, and save a page to your scratch directory when working on the parser. See
-"Natural Stat Trick" in `docs/nhl-api.md`.
+"Natural Stat Trick" in `docs/nhl-api.md`. A game of today's ESPN+ links come from ESPN's undocumented scoreboard and
+Watch APIs (see "TV networks and ESPN+").
 
 **Read [`docs/nhl-api.md`](docs/nhl-api.md) before working on a page.** It covers which API serves what, what each
 page loads, the response conventions, the stats API query syntax and fields, the caching rules, and what a live
@@ -53,6 +54,8 @@ A request to one of them is a regression.
   doesn't have (ixG, high danger and rush attempts, rebounds, hits taken) and their 5v5 on-ice xG, for the player page's traits and season
   performance cards (`NaturalStatTrickPlayersParser`). `NaturalStatTrickClient` caches them and stays under the token
   limits.
+- `HokMob.App/Controllers/EspnController.cs`: `/api/espn/game?date=&home=&away=`, a game's ESPN page and live ESPN+
+  stream link, from ESPN's scoreboard and Watch pages (`EspnApiClient`, cached a minute).
 - `data/natural-stat-trick/team-games/`: whole seasons of NST's team game logs as CSV, for backtesting the power
   rating without asking NST again (see "Team game logs" in `docs/nhl-api.md`). It's in `.gitignore` and must stay out
   of git: the repo is public, and NST's data isn't republished in it. The app doesn't read the files.
