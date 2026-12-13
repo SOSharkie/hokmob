@@ -194,9 +194,10 @@ describe('GameComponent', () => {
     await settle();
     expect(text('.game-tv-container .info-label')).toBe('ESPN+');
 
+    // The Sharks away get the away network, not WPG's TSN3
     component.landing.awayTeam.id = 28;
     fixture.detectChanges();
-    expect(text('.game-tv-container .info-label')).toBe('TSN3');
+    expect(text('.game-tv-container .info-label')).toBe('FDSNMW');
   });
 
   it('should hide the TV network when the game has no broadcasts', async () => {

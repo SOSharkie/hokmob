@@ -199,16 +199,24 @@ export class NhlGameInfoUtils {
    * The network of a game's most widely aired broadcast (see sortBroadcasts), like "TNT", or empty if there is none.
    * When the game has broadcasts but none on US national TV or streaming, it's "ESPN+", which streams every game out
    * of the teams' local markets, unless one of the teams is the viewer's (viewerMarketTeamId), where ESPN+ blacks it
-   * out.
+   * out. Then the viewer's team's own local network shows, ahead of a Canadian national one the viewer can't watch.
    *
    * @param broadcasts - The tvBroadcasts of a game in any api-web response.
-   * @param teamIds - The game's home and away team IDs.
+   * @param teamIds - The game's home and away team IDs, in that order.
    */
   public static getPrimaryNetwork(broadcasts: TvBroadcast[], teamIds: number[] = []): string {
     const sorted = NhlGameInfoUtils.sortBroadcasts(broadcasts);
     const hasUsNational = sorted.some(broadcast => NhlGameInfoUtils.getBroadcastRank(broadcast) <= 1);
-    if (sorted.length && !hasUsNational && !teamIds?.includes(NhlGameInfoUtils.viewerMarketTeamId)) {
-      return NhlGameInfoUtils.espnPlus;
+    const viewerTeamIndex = teamIds?.indexOf(NhlGameInfoUtils.viewerMarketTeamId) ?? -1;
+    if (sorted.length && !hasUsNational) {
+      if (viewerTeamIndex < 0) {
+        return NhlGameInfoUtils.espnPlus;
+      }
+      const viewerMarket = viewerTeamIndex === 0 ? "H" : "A";
+      const local = sorted.find(broadcast => broadcast.market === viewerMarket);
+      if (local) {
+        return local.network.trim();
+      }
     }
     return sorted[0]?.network.trim() ?? "";
   }

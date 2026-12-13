@@ -301,8 +301,8 @@ describe('NhlGameInfoUtils', () => {
       const broadcasts = mockGoalieAssistLanding().tvBroadcasts;
       broadcasts[0].network = '  ';
       broadcasts[1].network = 'MSGSN ';
-      // A Sharks game, so the local networks show instead of ESPN+
-      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts, [28])).toBe('MSGSN');
+      // The Sharks are away, so their local network shows instead of ESPN+
+      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts, [26, 28])).toBe('MSGSN');
       expect(NhlGameInfoUtils.sortBroadcasts(broadcasts).length).toBe(2);
     });
 
@@ -322,9 +322,21 @@ describe('NhlGameInfoUtils', () => {
           .toBe('ESPN+');
       });
 
-      it('should show the local network for a game of the viewer\'s team, where ESPN+ blacks it out', () => {
+      it('should show the viewer\'s team\'s local network for its games, where ESPN+ blacks them out', () => {
         expect(NhlGameInfoUtils.viewerMarketTeamId).toBe(NhlTeamUtils.getTeamIdByAbbrev('SJS'));
-        expect(NhlGameInfoUtils.getPrimaryNetwork(landing.tvBroadcasts, [landing.awayTeam.id, 28])).toBe('FDSNW');
+        // The Sharks at home get the home networks (FDSNW, KCAL), away the away one (MSGSN)
+        expect(NhlGameInfoUtils.getPrimaryNetwork(landing.tvBroadcasts, [28, landing.awayTeam.id])).toBe('FDSNW');
+        expect(NhlGameInfoUtils.getPrimaryNetwork(landing.tvBroadcasts, [landing.homeTeam.id, 28])).toBe('MSGSN');
+      });
+
+      it('should show the viewer\'s team\'s local network ahead of a Canadian national one', () => {
+        // TVAS (Canada), The Spot (away) and MSG (home)
+        const game = mockGameLanding(2026020010);
+        expect(NhlGameInfoUtils.getPrimaryNetwork(game.tvBroadcasts, [28, game.awayTeam.id])).toBe('MSG');
+        expect(NhlGameInfoUtils.getPrimaryNetwork(game.tvBroadcasts, [game.homeTeam.id, 28])).toBe('The Spot');
+        // Without a local network of its own, the Canadian national one still shows
+        game.tvBroadcasts = game.tvBroadcasts.filter(broadcast => broadcast.market !== 'A');
+        expect(NhlGameInfoUtils.getPrimaryNetwork(game.tvBroadcasts, [game.homeTeam.id, 28])).toBe('TVAS');
       });
 
       it('should keep a US national broadcast, on TV or streaming', () => {
