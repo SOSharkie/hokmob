@@ -42,6 +42,8 @@ import {ClubStats} from "@shared/models/nhl-web-api/club-stats.model";
 import {RatedSeason} from "@shared/models/nhl-history/season-history.model";
 import {SeasonHistoryService} from "@shared/services/season-history.service";
 import {NaturalStatTrickService} from "@shared/services/natural-stat-trick.service";
+import {EspnService} from "@shared/services/espn.service";
+import {EspnGameLink} from "@shared/models/espn/espn-game-link.model";
 import {NstGameStats} from "@shared/models/natural-stat-trick/nst-game-stats.model";
 import {NstStatsUtils} from "@shared/utils/nst-stats-utils";
 
@@ -144,6 +146,15 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   public advancedStats: NstGameStats;
 
+  /**
+   * ESPN's links for a game of today shown on ESPN+ (tvInfo), for the TV label and the watch button. Undefined until
+   * they load, and when ESPN has no such game.
+   */
+  public espnLink: EspnGameLink;
+
+  /** When ESPN's links were last asked for, so a live game without a stream link yet asks again once a minute. */
+  private espnLinkRequestedAt = 0;
+
   private intermissionSecondsRemaining: number;
 
   private nhlGameUpdateTimerId: number;
@@ -163,6 +174,12 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly advancedStatsRefreshTime = 60000;
 
   /**
+   * How often a live game whose ESPN+ stream link hasn't shown up yet asks ESPN again. ESPN lists a game's stream once
+   * it starts, and the backend keeps ESPN's pages for a minute.
+   */
+  private readonly espnLinkRefreshTime = 60000;
+
+  /**
    * How many hours after its start a finished game's NST stats are still refreshed until NST marks it final, which it
    * does a few minutes after the game ends. A game NST never finishes isn't asked for forever.
    */
@@ -178,10 +195,13 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * The first TV network broadcasting the game, like "NHLN", or empty if there is none.
+   * The most widely aired network broadcasting the game, like "TNT" (US national first, then ESPN+, Canadian national
+   * and local), "ESPN+" for a game out of the viewer's market without a US national broadcast, or empty if there is
+   * none.
    */
   public get tvInfo(): string {
-    return this.landing?.tvBroadcasts?.[0]?.network ?? "";
+    return NhlGameInfoUtils.getPrimaryNetwork(this.landing?.tvBroadcasts,
+        [this.landing?.homeTeam?.id, this.landing?.awayTeam?.id]);
   }
 
   public get liveGame(): boolean {
@@ -243,10 +263,24 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * The watch link, when the highlights can't play in the dialog: the recap video for a finished game once it's
-   * posted, else the NHL.com game center, which lists where to watch a game. The API has no stream links.
+   * The ESPN+ link of a live or future game shown on ESPN+ (tvInfo) that ESPN also lists on ESPN+: its stream once
+   * it's live, else its ESPN game page. Empty without one.
+   */
+  public get espnPlusUrl(): string {
+    if (this.completedGame || this.tvInfo !== "ESPN+" || !this.espnLink?.onEspnPlus) {
+      return "";
+    }
+    return this.espnLink.streamUrl || this.espnLink.gameUrl || "";
+  }
+
+  /**
+   * The watch link, when the highlights can't play in the dialog: the ESPN+ link (espnPlusUrl) when there is one, the
+   * recap video for a finished game once it's posted, else the NHL.com game center, which lists where to watch a game.
    */
   public get watchLink(): string {
+    if (this.espnPlusUrl) {
+      return this.espnPlusUrl;
+    }
     if (this.completedGame && this.highlightsPath) {
       return this.nhlSiteUrl + this.highlightsPath;
     }
@@ -254,6 +288,9 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public get watchLabel(): string {
+    if (this.espnPlusUrl) {
+      return "Watch on ESPN+";
+    }
     if (this.completedGame) {
       return this.highlightsPath ? "Highlights" : "NHL.com Game Center";
     }
@@ -261,6 +298,9 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public get watchIcon(): string {
+    if (this.espnPlusUrl) {
+      return "smart_display";
+    }
     return this.completedGame && this.highlightsPath ? "smart_display" : "tv";
   }
 
@@ -334,6 +374,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
               private routerExtensionService: RouterExtensionService,
               private nhlGameService: NhlGameService,
               private naturalStatTrickService: NaturalStatTrickService,
+              private espnService: EspnService,
               private seasonHistoryService: SeasonHistoryService,
               private scrollDirectionService: ScrollDirectionService) {
   }
@@ -480,6 +521,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadSeasonLeaders();
       this.loadAdvancedStats();
       this.updateAdvancedStatsRefresh();
+      this.loadEspnLink();
       if (!this.completedGame && (this.liveGame || this.gameDay === "Today")) {
         this.startContinuousNhlGameUpdates();
       }
@@ -508,6 +550,8 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.awaySeasonStats = undefined;
     this.seasonLeadersRatedSeason = undefined;
     this.advancedStats = undefined;
+    this.espnLink = undefined;
+    this.espnLinkRequestedAt = 0;
     this.homeTeamLogo = undefined;
     this.awayTeamLogo = undefined;
     this.isIntermission = false;
@@ -641,6 +685,26 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
+   * Loads ESPN's links for a live game, or a future game of today, shown on ESPN+ (tvInfo), for the ESPN+ link. If
+   * they fail to load, or ESPN has no such game, the TV label stays plain text and the watch button goes to NHL.com.
+   */
+  private loadEspnLink(): void {
+    if (this.tvInfo !== "ESPN+" || !(this.liveGame || (this.futureGame && this.gameDay === "Today"))) {
+      return;
+    }
+    const gameId = this.gameId;
+    this.espnLinkRequestedAt = Date.now();
+    this.espnService.getGameLink(this.landing.gameDate, this.landing.homeTeam?.abbrev, this.landing.awayTeam?.abbrev)
+        .then(link => {
+          if (gameId === this.gameId && link) {
+            this.espnLink = link;
+          }
+        }).catch(() => {
+          // Already logged by the service
+        });
+  }
+
+  /**
    * Refreshes NST's stats every minute while they may still change (advancedStatsPending), and stops once they can't.
    */
   private updateAdvancedStatsRefresh(): void {
@@ -676,8 +740,12 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.applyGameBundle(bundle);
-        // A game that starts while the page is open starts NST's refresh
+        // A game that starts while the page is open starts NST's refresh, and its ESPN+ stream link shows up
         this.updateAdvancedStatsRefresh();
+        if (this.liveGame && !this.espnLink?.streamUrl &&
+            Date.now() - this.espnLinkRequestedAt >= this.espnLinkRefreshTime) {
+          this.loadEspnLink();
+        }
         if (this.completedGame) {
           this.stopContinuousNhlGameUpdates();
           this.loadScoreGame();

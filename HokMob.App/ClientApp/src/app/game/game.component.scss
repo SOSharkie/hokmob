@@ -194,6 +194,25 @@ $central-info-width: 130px;
           font-size: 20px;
           margin-right: $spacing-medium;
         }
+
+        // The ESPN+ network, linked to the game on ESPN: underlined on hover, like the league link
+        .tv-link {
+          border-radius: 4px;
+          color: inherit;
+          text-decoration: none;
+          text-underline-offset: 3px;
+          @include pressable(opacity);
+          @include focus-ring;
+
+          @include hover {
+            color: white;
+            text-decoration: underline;
+          }
+
+          &:active {
+            opacity: 0.6;
+          }
+        }
       }
     }
   }

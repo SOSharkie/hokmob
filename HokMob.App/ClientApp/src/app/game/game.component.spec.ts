@@ -1,6 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
-import { HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { Location } from '@angular/common';
 import { By } from '@angular/platform-browser';
@@ -24,6 +24,7 @@ import {
   derivedLiveLanding,
   mockClubScheduleSeason,
   mockClubStats,
+  mockEspnGameLink,
   mockGameBundle,
   mockGameLanding,
   mockLiveNstGameStats,
@@ -67,8 +68,10 @@ describe('GameComponent', () => {
   afterEach(() => {
     fixture.destroy();
     // Every finished game asks Natural Stat Trick for its expected goals and Corsi. Specs that don't check them leave
-    // the request unanswered, and so do the season leaders' requests for their season's history file.
-    httpMock.match(request => request.url.startsWith('/api/nst/') || request.url.startsWith('assets/history/'));
+    // the request unanswered, and so do the season leaders' requests for their season's history file and the ESPN+
+    // link requests of games of today shown on ESPN+.
+    httpMock.match(request => request.url.startsWith('/api/nst/') || request.url.startsWith('assets/history/') ||
+        request.url.startsWith('/api/espn/'));
     httpMock.verify();
   });
 
@@ -170,6 +173,47 @@ describe('GameComponent', () => {
   function text(selector: string): string {
     return element(selector)?.textContent.replace(/\s+/g, ' ').trim();
   }
+
+  it('should show the US national network ahead of the others', async () => {
+    open('2025030414');
+    const bundle = mockGameBundle(2025030414);
+    bundle.landing.tvBroadcasts.reverse();
+    flushBundle('2025030414', bundle);
+    await settle();
+    flushScore('2026-06-09');
+    await settle();
+
+    expect(text('.game-tv-container .info-label')).toBe('ABC');
+  });
+
+  it('should show ESPN+ for a game without a US national broadcast, except in the viewer\'s market', async () => {
+    open('2025021057');
+    const bundle = mockGameBundle(2025021057);
+    // STL @ WPG without NHLN, so only TSN3 and FDSNMW
+    bundle.landing.tvBroadcasts = bundle.landing.tvBroadcasts.filter(broadcast => broadcast.network !== 'NHLN');
+    flushBundle('2025021057', bundle);
+    await settle();
+    flushScore('2026-03-15', mockRegularSeasonScoreResponse());
+    await settle();
+    expect(text('.game-tv-container .info-label')).toBe('ESPN+');
+
+    // The Sharks away get the away network, not WPG's TSN3
+    component.landing.awayTeam.id = 28;
+    fixture.detectChanges();
+    expect(text('.game-tv-container .info-label')).toBe('FDSNMW');
+  });
+
+  it('should hide the TV network when the game has no broadcasts', async () => {
+    open('2025030414');
+    const bundle = mockGameBundle(2025030414);
+    bundle.landing.tvBroadcasts = [];
+    flushBundle('2025030414', bundle);
+    await settle();
+    flushScore('2026-06-09');
+    await settle();
+
+    expect(element('.game-tv-container')).toBeNull();
+  });
 
   it('should load a real regulation game and show its header and game info', async () => {
     open('2025021057');
@@ -702,7 +746,8 @@ describe('GameComponent', () => {
     flushClubSchedule('BOS', 20262027);
     flushClubSchedule('UTA', 20262027);
     await settle();
-    expect(text('.info-label')).toBe('NESN');
+    // Only on NESN, out of the viewer's market
+    expect(text('.info-label')).toBe('ESPN+');
     // No score or Natural Stat Trick request for a future regular season game
     httpMock.expectNone(request => request.url.startsWith('/api/nhl/score/'));
     httpMock.expectNone(request => request.url.startsWith('/api/nst/'));
@@ -1021,6 +1066,141 @@ describe('GameComponent', () => {
     tick(30000);
     httpMock.expectNone('/api/nhl/gamecenter/2025021057/landing');
   }));
+
+  describe('ESPN+ links', () => {
+    /** The live STL @ WPG game without its NHLN broadcast, so it shows ESPN+. */
+    function liveEspnBundle(): GameBundle {
+      const landing = derivedLiveLanding();
+      landing.tvBroadcasts = landing.tvBroadcasts.filter(broadcast => broadcast.network !== 'NHLN');
+      return {...mockGameBundle(2025021057), landing};
+    }
+
+    /** Opens the live ESPN+ game and answers its team form requests with server errors. */
+    function openLiveEspnGame(): void {
+      open('2025021057');
+      flushBundle('2025021057', liveEspnBundle());
+      settleFakeAsync();
+      flushClubSchedule('WPG', 20252026);
+      flushClubSchedule('STL', 20252026);
+    }
+
+    /** The ESPN link request for a game, by its teams. */
+    function espnRequest(home: string, away: string): TestRequest {
+      return httpMock.expectOne(request => request.url === '/api/espn/game' && request.params.get('home') === home &&
+          request.params.get('away') === away);
+    }
+
+    it('should link the ESPN+ network and the watch button to a live game\'s stream', fakeAsync(() => {
+      openLiveEspnGame();
+      const request = espnRequest('WPG', 'STL');
+      expect(request.request.params.get('date')).toBe(mockGameLanding(2025021057).gameDate);
+      request.flush(mockEspnGameLink('live'));
+      settleFakeAsync();
+
+      const stream = 'https://www.espn.com/watch/player?id=9e118847-f1b4-48d3-b3ef-878605de4ff4';
+      const tvLink = element('.game-tv-container a.tv-link');
+      expect(tvLink.textContent.trim()).toBe('ESPN+');
+      expect(tvLink.getAttribute('href')).toBe(stream);
+      expect(tvLink.getAttribute('target')).toBe('_blank');
+      expect(element('.watch-button').getAttribute('href')).toBe(stream);
+      expect(text('.watch-link')).toBe('Watch on ESPN+');
+      expect(component.watchIcon).toBe('smart_display');
+
+      // A live game with its stream isn't asked for again
+      refreshFor('2025021057', liveEspnBundle(), 120);
+      httpMock.expectNone(request => request.url === '/api/espn/game');
+      fixture.destroy();
+    }));
+
+    it('should link the ESPN game page until the stream shows up, asking again once a minute', fakeAsync(() => {
+      openLiveEspnGame();
+      espnRequest('WPG', 'STL').flush(mockEspnGameLink('pre'));
+      settleFakeAsync();
+      const gamePage = 'https://www.espn.com/nhl/game/_/gameId/401892921';
+      expect(element('.game-tv-container a.tv-link').getAttribute('href')).toBe(gamePage);
+      expect(element('.watch-button').getAttribute('href')).toBe(gamePage);
+
+      refreshFor('2025021057', liveEspnBundle(), 50);
+      httpMock.expectNone(request => request.url === '/api/espn/game');
+      refreshFor('2025021057', liveEspnBundle(), 10);
+      espnRequest('WPG', 'STL').flush(mockEspnGameLink('live'));
+      settleFakeAsync();
+      expect(element('.watch-button').getAttribute('href'))
+          .toBe('https://www.espn.com/watch/player?id=9e118847-f1b4-48d3-b3ef-878605de4ff4');
+      fixture.destroy();
+    }));
+
+    it('should link a future game of today to its ESPN game page', fakeAsync(() => {
+      // UTA @ BOS, only on NESN, so ESPN+ out of the viewer's market
+      const bundle = mockGameBundle(2026020056);
+      bundle.landing.startTimeUTC = dayjs().toISOString();
+      open('2026020056');
+      flushBundle('2026020056', bundle);
+      settleFakeAsync();
+      flushSeasonLeaders();
+      flushClubSchedule('BOS', 20262027);
+      flushClubSchedule('UTA', 20262027);
+      espnRequest('BOS', 'UTA').flush(mockEspnGameLink('pre'));
+      settleFakeAsync();
+
+      expect(element('.game-tv-container a.tv-link').getAttribute('href'))
+          .toBe('https://www.espn.com/nhl/game/_/gameId/401892921');
+      expect(text('.watch-link')).toBe('Watch on ESPN+');
+      fixture.destroy();
+    }));
+
+    it('should not ask ESPN for a future game of another day', async () => {
+      open('2026020056');
+      flushBundle('2026020056', mockGameBundle(2026020056));
+      await settle();
+      flushSeasonLeaders();
+      flushClubSchedule('BOS', 20262027);
+      flushClubSchedule('UTA', 20262027);
+      await settle();
+
+      expect(text('.info-label')).toBe('ESPN+');
+      httpMock.expectNone(request => request.url === '/api/espn/game');
+      expect(element('.game-tv-container a.tv-link')).toBeNull();
+      expect(text('.watch-link')).toBe('Where to Watch');
+    });
+
+    it('should not ask ESPN for a game on a US national network', fakeAsync(() => {
+      open('2025021057');
+      flushBundle('2025021057', {...mockGameBundle(2025021057), landing: derivedLiveLanding()});
+      settleFakeAsync();
+      flushClubSchedule('WPG', 20252026);
+      flushClubSchedule('STL', 20252026);
+
+      expect(text('.info-label')).toBe('NHLN');
+      httpMock.expectNone(request => request.url === '/api/espn/game');
+      fixture.destroy();
+    }));
+
+    it('should keep ESPN+ as text and the NHL.com watch link when ESPN has no such game or fails', fakeAsync(() => {
+      openLiveEspnGame();
+      espnRequest('WPG', 'STL').flush('', {status: 404, statusText: 'Not Found'});
+      settleFakeAsync();
+      expect(element('.game-tv-container a.tv-link')).toBeNull();
+      expect(text('.game-tv-container .info-label')).toBe('ESPN+');
+      expect(element('.watch-button').getAttribute('href')).toBe('https://www.nhl.com/gamecenter/2025021057');
+      expect(text('.watch-link')).toBe('Where to Watch');
+
+      refreshFor('2025021057', liveEspnBundle(), 60);
+      espnRequest('WPG', 'STL').flush('Bad gateway', {status: 502, statusText: 'Bad Gateway'});
+      settleFakeAsync();
+      expect(element('.game-tv-container a.tv-link')).toBeNull();
+      fixture.destroy();
+    }));
+
+    it('should not link ESPN+ when ESPN doesn\'t list the game on ESPN+', fakeAsync(() => {
+      openLiveEspnGame();
+      espnRequest('WPG', 'STL').flush({...mockEspnGameLink('live'), onEspnPlus: false});
+      settleFakeAsync();
+      expect(element('.game-tv-container a.tv-link')).toBeNull();
+      expect(text('.watch-link')).toBe('Where to Watch');
+      fixture.destroy();
+    }));
+  });
 
   describe("a live game's Natural Stat Trick stats", () => {
     const liveBundle = (): GameBundle => ({...mockGameBundle(2025021057), landing: derivedLiveLanding()});

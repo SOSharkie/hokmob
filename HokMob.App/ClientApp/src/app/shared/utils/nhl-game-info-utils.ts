@@ -1,5 +1,5 @@
 import {NhlGameStateEnum} from "@shared/enums/nhl-game-state.enum";
-import {SeriesStatus} from "@shared/models/nhl-web-api/common.model";
+import {SeriesStatus, TvBroadcast} from "@shared/models/nhl-web-api/common.model";
 import {NhlGameTypeEnum} from "@shared/enums/nhl-game-type.enum";
 import {
   ClubScheduleGame,
@@ -165,5 +165,73 @@ export class NhlGameInfoUtils {
   public static isCompletedGame(gameState: NhlGameStateEnum): boolean {
     return gameState === NhlGameStateEnum.OVER || gameState === NhlGameStateEnum.FINAL ||
         gameState === NhlGameStateEnum.OFF;
+  }
+
+  /** The network shown for a game without a US national broadcast, out of the viewer's market. */
+  private static readonly espnPlus = "ESPN+";
+
+  /**
+   * US national streaming services. They rank below the US national TV networks (ABC, TNT, ESPN, NHL Network), with
+   * ESPN+ first by its sequence number.
+   */
+  private static readonly usStreamingNetworks = new Set(["ESPN+", "HULU", "DISNEY+", "HBO MAX", "MAX"]);
+
+  /**
+   * Sorts a game's broadcasts by how widely they air: US national TV networks first (ABC, TNT, ESPN, NHL Network),
+   * then US national streaming (ESPN+), then Canadian national networks, then local and team networks. Each group
+   * keeps the NHL's sequence number order. Returns a new array, empty when there are no broadcasts.
+   *
+   * @param broadcasts - The tvBroadcasts of a game in any api-web response.
+   */
+  public static sortBroadcasts(broadcasts: TvBroadcast[]): TvBroadcast[] {
+    return [...(broadcasts ?? [])].filter(broadcast => broadcast?.network?.trim())
+      .sort((a, b) => NhlGameInfoUtils.getBroadcastRank(a) - NhlGameInfoUtils.getBroadcastRank(b) ||
+        (a.sequenceNumber ?? 0) - (b.sequenceNumber ?? 0));
+  }
+
+  /**
+   * The team whose local market the viewer is in, for the ESPN+ fallback: San Jose (the Bay Area), where most
+   * visitors are, until the app can tell a visitor's location.
+   */
+  public static readonly viewerMarketTeamId = 28;
+
+  /**
+   * The network of a game's most widely aired broadcast (see sortBroadcasts), like "TNT", or empty if there is none.
+   * When the game has broadcasts but none on US national TV or streaming, it's "ESPN+", which streams every game out
+   * of the teams' local markets, unless one of the teams is the viewer's (viewerMarketTeamId), where ESPN+ blacks it
+   * out. Then the viewer's team's own local network shows, ahead of a Canadian national one the viewer can't watch.
+   *
+   * @param broadcasts - The tvBroadcasts of a game in any api-web response.
+   * @param teamIds - The game's home and away team IDs, in that order.
+   */
+  public static getPrimaryNetwork(broadcasts: TvBroadcast[], teamIds: number[] = []): string {
+    const sorted = NhlGameInfoUtils.sortBroadcasts(broadcasts);
+    const hasUsNational = sorted.some(broadcast => NhlGameInfoUtils.getBroadcastRank(broadcast) <= 1);
+    const viewerTeamIndex = teamIds?.indexOf(NhlGameInfoUtils.viewerMarketTeamId) ?? -1;
+    if (sorted.length && !hasUsNational) {
+      if (viewerTeamIndex < 0) {
+        return NhlGameInfoUtils.espnPlus;
+      }
+      const viewerMarket = viewerTeamIndex === 0 ? "H" : "A";
+      const local = sorted.find(broadcast => broadcast.market === viewerMarket);
+      if (local) {
+        return local.network.trim();
+      }
+    }
+    return sorted[0]?.network.trim() ?? "";
+  }
+
+  /**
+   * A broadcast's group for sortBroadcasts: 0 for US national TV, 1 for US national streaming, 2 for Canadian
+   * national, 3 for local (market H or A) and anything else.
+   */
+  private static getBroadcastRank(broadcast: TvBroadcast): number {
+    if (broadcast.market !== "N") {
+      return 3;
+    }
+    if (broadcast.countryCode === "US") {
+      return NhlGameInfoUtils.usStreamingNetworks.has(broadcast.network.trim().toUpperCase()) ? 1 : 0;
+    }
+    return broadcast.countryCode === "CA" ? 2 : 3;
   }
 }

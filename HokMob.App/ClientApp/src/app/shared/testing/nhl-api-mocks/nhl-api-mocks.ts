@@ -142,6 +142,9 @@ import edgeSeason20262027 from './edge-season-20262027-2.json';
 import {EdgeSeason, EdgeSeasonFile, EdgeSeasonSkater} from "@shared/models/nhl-edge/edge-season.model";
 import {NhlTeamUtils} from "@shared/utils/nhl-team-utils";
 import {TeamRatingUtils} from "@shared/utils/team-rating-utils";
+import espnGame2026020518Live from './espn-game-2026020518-live.json';
+import espnGame2026020526Pre from './espn-game-2026020526-pre.json';
+import {EspnGameLink} from "@shared/models/espn/espn-game-link.model";
 
 /*
  * Real responses for unit tests, captured on 2026-09-15: api-web.nhle.com responses, the player search
@@ -158,7 +161,9 @@ import {TeamRatingUtils} from "@shared/utils/team-rating-utils";
  * the backend's /api/nst/game/{id}, read from Natural Stat Trick's game pages and captured from a running app on
  * 2026-10-16 (see mockNstGameStats); their shots were added on 2026-10-17 by running the backend's parser on the same
  * pages. nst-game-2026020144-live was read the same way from a live game's page on 2026-10-20, with the game's
- * play-by-play fetched in the same second (see mockLiveNstGameStats). To refresh one, download it again with curl and
+ * play-by-play fetched in the same second (see mockLiveNstGameStats). The espn-game-* responses are the backend's
+ * /api/espn/game, read from ESPN's scoreboard and Watch pages and captured from a running app on 2026-12-12 (see
+ * mockEspnGameLink). To refresh one, download it again with curl and
  * re-check the values the specs assert.
  *
  * Every function returns a fresh deep copy, so tests can change the data. "derived" helpers turn real data into states
@@ -974,4 +979,13 @@ export function mockLiveNstGameStats(): NstGameStats {
  */
 export function mockLiveNstPlayByPlay(): PlayByPlay {
   return copy(gamecenter2026020144PlayByPlayLive);
+}
+
+/**
+ * /api/espn/game for two ESPN+ games of 2026-12-12: "live" is ANA @ BUF (NHL 2026020518, ESPN 401892913) in the 1st
+ * intermission, with its stream in ESPN's player, and "pre" NSH @ SEA (NHL 2026020526, ESPN 401892921) before it
+ * started, with only its ESPN game page.
+ */
+export function mockEspnGameLink(state: "live" | "pre"): EspnGameLink {
+  return copy(state === "live" ? espnGame2026020518Live : espnGame2026020526Pre);
 }

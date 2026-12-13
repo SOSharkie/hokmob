@@ -1,6 +1,7 @@
 import {NhlGameInfoUtils} from "@shared/utils/nhl-game-info-utils";
+import {NhlTeamUtils} from "@shared/utils/nhl-team-utils";
 import {NhlGameStateEnum} from "@shared/enums/nhl-game-state.enum";
-import {SeriesStatus} from "@shared/models/nhl-web-api/common.model";
+import {SeriesStatus, TvBroadcast} from "@shared/models/nhl-web-api/common.model";
 import {NhlGameTypeEnum} from "@shared/enums/nhl-game-type.enum";
 import {ClubScheduleGame} from "@shared/models/nhl-web-api/club-schedule.model";
 import {
@@ -9,6 +10,7 @@ import {
   mockClubScheduleSeason,
   mockFutureGame,
   mockGameLanding,
+  mockGoalieAssistLanding,
   mockPlayoffGame,
   mockRegulationFinal
 } from "@shared/testing/nhl-api-mocks/nhl-api-mocks";
@@ -245,6 +247,115 @@ describe('NhlGameInfoUtils', () => {
 
     it('should return nothing without a game', () => {
       expect(NhlGameInfoUtils.toScoreGame(null)).toBeUndefined();
+    });
+  });
+
+  describe('broadcast order', () => {
+    /** The broadcasts of the first game in a real club schedule whose networks include all of the given ones. */
+    function broadcastsWith(team: 'BOS' | 'UTA', season: 20252026 | 20262027, ...networks: string[]): TvBroadcast[] {
+      return mockClubScheduleSeason(team, season).games.map(game => game.tvBroadcasts)
+        .find(broadcasts => networks.every(network => broadcasts.some(broadcast => broadcast.network === network)));
+    }
+
+    const networks = (broadcasts: TvBroadcast[]) => broadcasts.map(broadcast => broadcast.network);
+
+    it('should put a US national network ahead of Canadian national and local networks', () => {
+      // Listed as SN, NHLN, NESN, FDSNOH
+      const broadcasts = broadcastsWith('BOS', 20252026, 'SN', 'NHLN', 'FDSNOH');
+      expect(networks(NhlGameInfoUtils.sortBroadcasts(broadcasts))).toEqual(['NHLN', 'SN', 'FDSNOH', 'NESN']);
+      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts)).toBe('NHLN');
+    });
+
+    it('should put US national TV ahead of US streaming, and ESPN+ first among the streaming services', () => {
+      const tnt = broadcastsWith('BOS', 20252026, 'TNT', 'truTV', 'HBO MAX', 'SN', 'TVAS');
+      expect(networks(NhlGameInfoUtils.sortBroadcasts([...tnt].reverse())))
+        .toEqual(['TNT', 'truTV', 'HBO MAX', 'SN', 'TVAS', 'MSG-B', 'NESN']);
+
+      const espnPlus = broadcastsWith('UTA', 20262027, 'ESPN+');
+      expect(networks(NhlGameInfoUtils.sortBroadcasts([...espnPlus].reverse()))).toEqual(['ESPN+', 'HULU', 'Disney+']);
+    });
+
+    it('should put ABC first in a Stanley Cup Final game in any order', () => {
+      const broadcasts = mockGameLanding(2025030414).tvBroadcasts.reverse();
+      expect(networks(NhlGameInfoUtils.sortBroadcasts(broadcasts))).toEqual(['ABC', 'CBC', 'SN', 'TVAS']);
+      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts)).toBe('ABC');
+    });
+
+    it('should put a Canadian national network ahead of local networks', () => {
+      const broadcasts = mockGameLanding(2026020010).tvBroadcasts.reverse();
+      expect(networks(NhlGameInfoUtils.sortBroadcasts(broadcasts))).toEqual(['TVAS', 'The Spot', 'MSG']);
+    });
+
+    it('should keep local networks in sequence order when there is no national broadcast', () => {
+      const broadcasts = mockGoalieAssistLanding().tvBroadcasts.reverse();
+      expect(networks(NhlGameInfoUtils.sortBroadcasts(broadcasts))).toEqual(['FDSNW', 'MSGSN', 'KCAL']);
+    });
+
+    it('should not change the given array', () => {
+      const broadcasts = mockGameLanding(2025030414).tvBroadcasts.reverse();
+      NhlGameInfoUtils.sortBroadcasts(broadcasts);
+      expect(networks(broadcasts)).toEqual(['TVAS', 'SN', 'CBC', 'ABC']);
+    });
+
+    it('should trim the network name and skip blank ones', () => {
+      const broadcasts = mockGoalieAssistLanding().tvBroadcasts;
+      broadcasts[0].network = '  ';
+      broadcasts[1].network = 'MSGSN ';
+      // The Sharks are away, so their local network shows instead of ESPN+
+      expect(NhlGameInfoUtils.getPrimaryNetwork(broadcasts, [26, 28])).toBe('MSGSN');
+      expect(NhlGameInfoUtils.sortBroadcasts(broadcasts).length).toBe(2);
+    });
+
+    describe('ESPN+ fallback', () => {
+      // NJD @ LAK, on FDSNW, MSGSN and KCAL
+      const landing = mockGoalieAssistLanding();
+      const teamIds = [landing.homeTeam.id, landing.awayTeam.id];
+
+      it('should show ESPN+ for a game out of the viewer\'s market with only local broadcasts', () => {
+        expect(NhlGameInfoUtils.getPrimaryNetwork(landing.tvBroadcasts, teamIds)).toBe('ESPN+');
+      });
+
+      it('should show ESPN+ ahead of a Canadian national network', () => {
+        // TBL @ NYR, on TVAS (Canada) and the teams' local networks
+        const game = mockGameLanding(2026020010);
+        expect(NhlGameInfoUtils.getPrimaryNetwork(game.tvBroadcasts, [game.homeTeam.id, game.awayTeam.id]))
+          .toBe('ESPN+');
+      });
+
+      it('should show the viewer\'s team\'s local network for its games, where ESPN+ blacks them out', () => {
+        expect(NhlGameInfoUtils.viewerMarketTeamId).toBe(NhlTeamUtils.getTeamIdByAbbrev('SJS'));
+        // The Sharks at home get the home networks (FDSNW, KCAL), away the away one (MSGSN)
+        expect(NhlGameInfoUtils.getPrimaryNetwork(landing.tvBroadcasts, [28, landing.awayTeam.id])).toBe('FDSNW');
+        expect(NhlGameInfoUtils.getPrimaryNetwork(landing.tvBroadcasts, [landing.homeTeam.id, 28])).toBe('MSGSN');
+      });
+
+      it('should show the viewer\'s team\'s local network ahead of a Canadian national one', () => {
+        // TVAS (Canada), The Spot (away) and MSG (home)
+        const game = mockGameLanding(2026020010);
+        expect(NhlGameInfoUtils.getPrimaryNetwork(game.tvBroadcasts, [28, game.awayTeam.id])).toBe('MSG');
+        expect(NhlGameInfoUtils.getPrimaryNetwork(game.tvBroadcasts, [game.homeTeam.id, 28])).toBe('The Spot');
+        // Without a local network of its own, the Canadian national one still shows
+        game.tvBroadcasts = game.tvBroadcasts.filter(broadcast => broadcast.market !== 'A');
+        expect(NhlGameInfoUtils.getPrimaryNetwork(game.tvBroadcasts, [game.homeTeam.id, 28])).toBe('TVAS');
+      });
+
+      it('should keep a US national broadcast, on TV or streaming', () => {
+        const game = mockGameLanding(2025021057);
+        expect(NhlGameInfoUtils.getPrimaryNetwork(game.tvBroadcasts, [game.homeTeam.id, game.awayTeam.id]))
+          .toBe('NHLN');
+        expect(NhlGameInfoUtils.getPrimaryNetwork(broadcastsWith('UTA', 20262027, 'HULU').slice(1), teamIds))
+          .toBe('HULU');
+      });
+
+      it('should not show ESPN+ for a game without broadcasts yet', () => {
+        expect(NhlGameInfoUtils.getPrimaryNetwork([], teamIds)).toBe('');
+      });
+    });
+
+    it('should handle a game with no broadcasts', () => {
+      expect(NhlGameInfoUtils.sortBroadcasts([])).toEqual([]);
+      expect(NhlGameInfoUtils.sortBroadcasts(null)).toEqual([]);
+      expect(NhlGameInfoUtils.getPrimaryNetwork(undefined)).toBe('');
     });
   });
 });

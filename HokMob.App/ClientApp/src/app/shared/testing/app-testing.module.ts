@@ -17,6 +17,7 @@ import {NhlSearchService} from "@shared/services/nhl-search.service";
 import {SeasonHistoryService} from "@shared/services/season-history.service";
 import {EdgeSeasonService} from "@shared/services/edge-season.service";
 import {NaturalStatTrickService} from "@shared/services/natural-stat-trick.service";
+import {EspnService} from "@shared/services/espn.service";
 import {TeamRatingService} from "@shared/services/team-rating.service";
 import {SavePercentagePipe} from "@shared/pipes/save-percentage.pipe";
 import {GoalsAgainstAveragePipe} from "@shared/pipes/goals-against-average.pipe";
@@ -53,6 +54,7 @@ const modules = [
     SeasonHistoryService,
     EdgeSeasonService,
     NaturalStatTrickService,
+    EspnService,
     TeamRatingService,
     {provide: MatDialogRef, useValue: {close: () => {}}},
     {provide: MAT_DIALOG_DATA, useValue: {}}

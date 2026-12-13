@@ -78,7 +78,12 @@
           @if (tvInfo) {
             <div class="game-info-item game-tv-container">
               <mat-icon fontIcon="tv"></mat-icon>
-              <span class="info-label">{{tvInfo}}</span>
+              @if (espnPlusUrl) {
+                <a class="info-label tv-link" [href]="espnPlusUrl" target="_blank" rel="noopener"
+                   aria-label="Watch on ESPN+">{{tvInfo}}</a>
+              } @else {
+                <span class="info-label">{{tvInfo}}</span>
+              }
             </div>
           }
         </div>

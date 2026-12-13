@@ -40,6 +40,12 @@ builder.Services.AddHttpClient<NhlSearchApiClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
     client.DefaultRequestHeaders.UserAgent.ParseAdd("HokMob/1.0");
 });
+// ESPN's scoreboard and Watch pages, for the game page's ESPN+ links. It has two hosts, so no BaseAddress.
+builder.Services.AddHttpClient<EspnApiClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("HokMob/1.0");
+});
 // A game page is about 5 MB of HTML, so it's asked for compressed and given longer than the NHL APIs.
 builder.Services.AddHttpClient<NaturalStatTrickClient>(client =>
 {
