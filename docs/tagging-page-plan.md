@@ -4,8 +4,9 @@ A page where a person watching a game (live, a few seconds behind live, or a rep
 NHL doesn't record: zone entries, zone exits, defensive zone retrievals and more. Each tag gets the exact game clock,
 so it joins the NHL's own data (shots, faceoffs, who was on the ice) to the second.
 
-Status: phase 1 (the clock sync engine) is built, with no page yet; see [Phase 1: what was built](#phase-1-what-was-built).
-When the page is built, this becomes its doc, like [`draft-page.md`](draft-page.md).
+Status: phases 1 (the clock sync engine) and 2 (replay tagging of finished games, at `/tag/{gameId}`, unlisted) are
+built; see [Phase 1: what was built](#phase-1-what-was-built) and [Phase 2: what was built](#phase-2-what-was-built).
+When the page is done, this becomes its doc, like [`draft-page.md`](draft-page.md).
 
 ## Goals, in order
 
@@ -358,10 +359,10 @@ built by `NhlStatsApiClient`) for the on-ice check, with a backend test.
 
 1. **Sync engine (done):** `GameClockSyncUtils` and the simulated tagger, with no page. Done when slips are caught and
    `synced` tags are within a second.
-2. **Replay tagging:** the page for finished games: Space and clock check, auto-stop, the key grammar for entries,
-   exits and retrievals, the cheat sheet, the docked and compact layouts, the feed, undo, localStorage, export and
-   import. Done when a full period can be tagged from an ESPN+ replay without touching the mouse, with the stream
-   taking most of the screen.
+2. **Replay tagging (built):** the page for finished games: Space and clock check, auto-stop, the key grammar for
+   entries, exits and retrievals, the cheat sheet, the docked and compact layouts, the feed, undo, localStorage, export
+   and import. Done when a full period can be tagged from an ESPN+ replay without touching the mouse, with the stream
+   taking most of the screen: every step works from the keyboard, but a real replay hasn't been tagged with it yet.
 3. **Live:** polling, late stops and drops, how far behind live, no spoilers.
 4. **Review and checks:** the review view, the shifts endpoint and the on-ice check, the tablet layout, and the
    pop-out window over the video.
@@ -410,6 +411,59 @@ Two limits remain, both because the data can't show them:
 - **A missed drop in a stretch with no tags** leaves no trace. A single one mid-game is matched right (239 of 240
   simulated), but two close together, or one in the last few stretches, can shift a stretch or two. The page's clock
   will show the wrong faceoff time against the score bug, and `K` repairs it.
+
+## Phase 2: what was built
+
+The page at `/tag/{gameId}` (lazy `TaggingModule`, like `trends`) and its picker at `/tag`: the games tagged in this
+browser, the finished games of today and the two days before, and a field for any game ID. Unlisted.
+
+- **`shared/utils/tag-grammar-utils.ts`**: the key grammar as a pure state machine. `handleKey` returns the new state
+  (the pending tag, or a clock check being typed) and the actions for the page to apply (save, undo, nudge, drop,
+  clock check, pause, skip); `tick` does the 4 second auto-save; `getValidKeys` lights the cheat sheet.
+- **`shared/utils/possession-utils.ts`**: the team guess. It follows the puck from the stretch's faceoff (zone and
+  winner) through the stretch's tags so far.
+- **`shared/utils/tagging-clock-utils.ts`**: period lengths, the score bug's time remaining both ways (typed in a clock
+  check, shown on the page), and the play-by-play up to the page's clock (the score, the situation code, the feed).
+- **`shared/models/tagging/tagging-session.model.ts`**: the tag, the session, the index entry and the export file.
+- **`tagging/tagging-session.service.ts`**: localStorage (`hokmob.tagging.{gameId}` and `hokmob.tagging.index`), saved
+  300 ms after a change and on `pagehide`; the two-tab guard; the export and import.
+- **`tagging/tagging.component`** with `sync-bar`, `tag-pad`, `tag-feed`, `cheat-sheet` and `tag-picker`. The page
+  ticks every 100 ms: it works out the clock with `getClockState`, runs the auto-save, and resolves the whole session
+  again after every change.
+
+What changed from the plan, and what came up while building it:
+
+- **The page shows time remaining everywhere**, as the score bug does (rounded up, so it ticks when the bug does),
+  feed included, so the tagger compares like with like.
+- **Clock check digits:** the last two are seconds and the ones before minutes (`1247` is 12:47, `45` is 0:45, which is
+  what the score bug's last minute shows without its tenths). Five digits start with the period (`21247`). Without
+  one, the period is the page's (the next faceoff's while stopped, the first before any sync). **Before any sync a
+  check counts as during play** (a `clock` anchor), since the tagger presses Enter as the score bug ticks. Joining in
+  a stoppage is the faceoff list.
+- **Resume at faceoff arms the next Space:** picking a faceoff in the list stores nothing yet. The next Space stores a
+  `drop` pinned to it with `faceoffEventId`. The list opens at the faceoff after where the tagger stopped.
+- **A double Space isn't always the second press refused.** The sync engine keeps whichever press fits the stretches
+  best, which can be the second (an early press, then the real drop). The page flashes either way.
+- **Grammar details:** K, like an event key, saves the pending tag first. Space and the stream keys leave it pending.
+  An event key or Space ends a clock check being typed, since play doesn't wait. A third digit starts a new number.
+  Backspace with a pending tag and no digit left throws the pending tag away (it's the last tag). `[` and `]` move
+  the pending tag while there is one, else the last saved. Held keys don't repeat, except Backspace. Tab never moves
+  the focus.
+- **A number with no team** is given the team when only one roster has that number.
+- **Quick picks** are only the team's players tagged in the last minute, not the rest of the roster.
+- **The feed can delete a tag**; editing one waits for the review view (phase 4). While the clock is stopped at a
+  whistle, the next faceoff (at the same second) is left out of the feed, since it would tell who won it.
+- **The page hides the site's header, footer and menu**, so the docked layout gets the whole window. A full window
+  (900 px and wider) puts the feed in a second column. The compact layout is a media query, under 300 px high: the
+  sync bar's hint line shows only while it flashes, and the feed keeps its newest two lines (tags or the NHL's events).
+- **Not built yet:** the longer help dialog (`?` only switches the cheat sheet's sizes), the tablet layout and the
+  pop-out window (phase 4), a tagger's reaction offset setting, and the likely skaters from the roster by position.
+- **Export:** as planned, plus `gameType`, `gameDate` and each tag's `reasons`. `elapsed` is to a tenth of a second.
+  `onIce` is `null` until the shift charts are joined (phase 4).
+- **Two tabs:** the read-only tab shows the other tab's saves as they happen (the `storage` event), and takes over
+  when the tab that has the game closes. Tabs are ordered by when they opened the game, to a fraction of a
+  millisecond.
+- **Live and future games are refused** with a message until phase 3.
 
 ## Open questions
 

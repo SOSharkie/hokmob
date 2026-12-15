@@ -1,0 +1,30 @@
+<div class="cheat-sheet" [class.brief]="brief">
+  <button type="button" class="size-toggle" (click)="toggleSize.emit()"
+          [attr.aria-label]="brief ? 'Show every key' : 'Show only the keys that work now'"
+          [attr.title]="brief ? 'Show every key (?)' : 'Show only the keys that work now (?)'">?</button>
+  @if (brief) {
+    <div class="sheet-line">
+      @for (item of briefItems; track $index) {
+        <ng-container *ngTemplateOutlet="itemTemplate; context: {$implicit: item}"></ng-container>
+      }
+    </div>
+  } @else {
+    @for (line of lines; track $index) {
+      <div class="sheet-line">
+        @for (item of line; track $index) {
+          <ng-container *ngTemplateOutlet="itemTemplate; context: {$implicit: item}"></ng-container>
+        }
+      </div>
+    }
+  }
+</div>
+
+<ng-template #itemTemplate let-item>
+  <span class="sheet-item" [class.lit]="isLit(item)" [class.pulse]="isPulsing(item)">
+    @for (cap of item.caps; track $index) {
+      <button type="button" class="cap" tabindex="-1" [disabled]="!cap.key || !isLit(item) || !isCapLit(cap)"
+              (mousedown)="$event.preventDefault()" (click)="press(cap, item)">{{cap.text}}</button>
+    }
+    <span class="label">{{item.label}}</span>
+  </span>
+</ng-template>

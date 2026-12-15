@@ -1,0 +1,111 @@
+@use "variables" as *;
+
+.tag-picker {
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: $spacing-page-gap;
+  color: white;
+}
+
+.picker-title {
+  margin: 0 0 $spacing-small;
+  color: $green-01;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.picker-subtitle {
+  margin: 0 0 $spacing-xx-large;
+  color: $gray-04;
+  font-size: 15px;
+}
+
+.game-id-form {
+  display: flex;
+  gap: $spacing-medium;
+  margin-bottom: $spacing-xx-large;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: $spacing-medium $spacing-large;
+    border: 1px solid $gray-01;
+    border-radius: 6px;
+    background-color: $black-02;
+    color: white;
+    font: inherit;
+  }
+
+  button {
+    padding: $spacing-medium $spacing-xx-large;
+    border: 1px solid $green-03;
+    border-radius: 6px;
+    background: none;
+    color: $green-01;
+    font: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      border-color: $gray-01;
+      color: $gray-02;
+      cursor: default;
+    }
+  }
+}
+
+.section-title {
+  margin: 0 0 $spacing-medium;
+  color: $gray-04;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+section {
+  margin-bottom: $spacing-xx-large;
+}
+
+.game-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-link {
+  display: flex;
+  gap: $spacing-large;
+  padding: $spacing-large;
+  border-bottom: 1px solid $black-03;
+  color: white;
+  text-decoration: none;
+
+  &:hover {
+    background-color: $black-02;
+  }
+
+  .matchup {
+    font-weight: 500;
+  }
+
+  .date {
+    color: $gray-04;
+  }
+
+  .detail {
+    margin-left: auto;
+    color: $gray-03;
+  }
+}
+
+.list-placeholder {
+  display: block;
+  height: 160px;
+  border-radius: 8px;
+}
+
+.message {
+  padding: $spacing-large;
+  color: $gray-03;
+}

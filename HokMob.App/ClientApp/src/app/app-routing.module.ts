@@ -31,6 +31,9 @@ const routes: Routes = [
   // Loaded when first opened, to keep it out of the main bundle
   { path: 'trends', loadChildren: () => import('./trends/trends.module').then(m => m.TrendsModule),
     data: {routeIdx: 13} },
+  // The tagging page and its game picker, unlisted for now and loaded only when opened (docs/tagging-page-plan.md)
+  { path: 'tag', loadChildren: () => import('./tagging/tagging.module').then(m => m.TaggingModule),
+    data: {routeIdx: 14} },
   // The page's old address while it was local only; the redirect keeps a game's stat line in the query parameters
   { path: 'dev', redirectTo: 'ratings' },
   // The players page's old name; the redirect keeps the season and filters in the query parameters

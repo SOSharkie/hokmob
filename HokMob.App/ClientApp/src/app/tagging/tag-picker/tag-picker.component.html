@@ -1,0 +1,46 @@
+<div class="tag-picker">
+  <h1 class="picker-title">Tag a game</h1>
+  <p class="picker-subtitle">Tag zone entries, exits and retrievals from a replay of a finished game.</p>
+
+  <form class="game-id-form" (submit)="$event.preventDefault(); openGameId()">
+    <input type="text" inputmode="numeric" placeholder="Game ID, like 2025020952" aria-label="Game ID"
+           [value]="gameIdText" (input)="setGameIdText($any($event.target).value)">
+    <button type="submit" [disabled]="!isGameIdValid">Open</button>
+  </form>
+
+  @if (taggedGames.length) {
+    <section aria-labelledby="tagged-games-title">
+      <h2 id="tagged-games-title" class="section-title">Tagged in this browser</h2>
+      <ul class="game-list">
+        @for (game of taggedGames; track game.gameId) {
+          <li><a class="game-link" [routerLink]="['/tag', game.gameId]">
+            <span class="matchup">{{game.matchup}}</span>
+            <span class="date">{{game.date}}</span>
+            <span class="detail">{{game.detail}}</span>
+          </a></li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section aria-labelledby="recent-games-title">
+    <h2 id="recent-games-title" class="section-title">Finished in the last three days</h2>
+    @if (isLoading) {
+      <span class="skeleton-block list-placeholder"></span>
+    } @else if (hasError) {
+      <p class="message">The scoreboards couldn't be loaded.</p>
+    } @else {
+      <ul class="game-list">
+        @for (game of recentGames; track game.gameId) {
+          <li><a class="game-link" [routerLink]="['/tag', game.gameId]">
+            <span class="matchup">{{game.matchup}}</span>
+            <span class="date">{{game.date}}</span>
+            <span class="detail">{{game.detail}}</span>
+          </a></li>
+        } @empty {
+          <li class="message">No finished games.</li>
+        }
+      </ul>
+    }
+  </section>
+</div>

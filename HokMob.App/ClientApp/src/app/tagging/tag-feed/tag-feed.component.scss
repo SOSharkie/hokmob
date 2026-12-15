@@ -1,0 +1,100 @@
+@use "variables" as *;
+
+.tag-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.feed-item {
+  display: flex;
+  align-items: baseline;
+  gap: $spacing-medium;
+  padding: 3px $spacing-medium;
+  border-bottom: 1px solid $black-03;
+  white-space: nowrap;
+
+  &.kind-tag {
+    color: white;
+
+    .label {
+      color: $green-01;
+    }
+  }
+
+  &.kind-nhl {
+    color: $gray-03;
+  }
+}
+
+.time {
+  flex: none;
+  width: 58px;
+  color: $gray-04;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  flex: none;
+  font-weight: 500;
+}
+
+.detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge {
+  flex: none;
+  padding: 0 $spacing-small;
+  border-radius: 4px;
+  background-color: $black-04;
+  color: $gray-04;
+  font-size: 11px;
+
+  &.confidence-estimated {
+    color: $amber-01;
+  }
+
+  &.confidence-unsynced {
+    color: $red-03;
+  }
+}
+
+.source {
+  margin-left: auto;
+  color: $gray-02;
+  font-size: 11px;
+}
+
+.delete {
+  flex: none;
+  margin-left: auto;
+  padding: 0 $spacing-small;
+  border: none;
+  background: none;
+  color: $gray-02;
+  cursor: pointer;
+
+  &:hover {
+    color: $red-02;
+  }
+}
+
+.empty {
+  padding: $spacing-large $spacing-medium;
+  color: $gray-03;
+}
+
+// Compact (the tagging page under 300px high): tighter rows (the page shows only two)
+@media only screen and (max-height: 300px) {
+  .tag-feed {
+    font-size: 12px;
+  }
+
+  .feed-item {
+    padding: 1px $spacing-medium;
+  }
+}

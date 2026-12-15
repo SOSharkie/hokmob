@@ -42,6 +42,11 @@
       transform: translateY(100%);
     }
 
+    // Not on the tagging page, which takes the whole window
+    &.removed {
+      display: none;
+    }
+
     .menu-item {
       display: flex;
       flex: 1;
@@ -103,5 +108,10 @@
   // Leaves room below the footer for the fixed menu, so the end of a page is never behind it
   .app-container {
     padding-bottom: $mobile-menu-space;
+
+    // The tagging page has no menu, and a compact window has no height to spare
+    &.tagging-page {
+      padding-bottom: 0;
+    }
   }
 }
