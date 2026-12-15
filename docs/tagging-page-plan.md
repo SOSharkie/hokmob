@@ -463,6 +463,8 @@ What changed from the plan, and what came up while building it:
 - **Two tabs:** the read-only tab shows the other tab's saves as they happen (the `storage` event), and takes over
   when the tab that has the game closes. Tabs are ordered by when they opened the game, to a fraction of a
   millisecond.
+- **Reset** (not in the plan), in the header: starts the game over, deleting its tags, Space presses, clock checks,
+  pauses and skips after a confirm. For practice runs while learning the keys.
 - **Live and future games are refused** with a message until phase 3.
 
 ## Open questions

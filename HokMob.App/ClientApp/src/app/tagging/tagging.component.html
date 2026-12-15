@@ -26,6 +26,8 @@
           <input #importInput type="file" accept="application/json,.json" [disabled]="readOnly"
                  (change)="importTags(importInput)">
         </label>
+        <button type="button" class="action" tabindex="-1" [disabled]="readOnly" title="Start this game over"
+                (mousedown)="$event.preventDefault()" (click)="resetSession()">Reset</button>
       </span>
     }
   </header>

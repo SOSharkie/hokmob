@@ -368,6 +368,39 @@ describe('TaggingComponent', () => {
       expect(input.value).toBe('');
     });
 
+    it('should start the game over after asking', () => {
+      press(2000, 'E', 'C', 'Enter');
+      press(3000, 'Shift+P');
+      const confirm = spyOn(window, 'confirm').and.returnValue(true);
+      component.resetSession();
+      expect(confirm).toHaveBeenCalledWith('Start this game over? This deletes 1 tag and the clock sync.');
+      expect(component.session.tags).toEqual([]);
+      expect(component.session.anchors).toEqual([]);
+      expect(component.session.timeline).toEqual([]);
+      expect(component.session.nextId).toBe(1);
+      expect(JSON.parse(localStorage.getItem('hokmob.tagging.' + gameId)).anchors).toEqual([]);
+      expect(component.clockState.state).toBe('unsynced');
+      expect(component.flash).toBe('Started over: Space at the opening faceoff');
+    });
+
+    it('should keep the session when the reset is cancelled', () => {
+      press(2000, 'E', 'C', 'Enter');
+      spyOn(window, 'confirm').and.returnValue(false);
+      component.resetSession();
+      expect(component.session.tags.length).toBe(1);
+      expect(component.session.anchors.length).toBe(1);
+    });
+
+    it('should not reset in a read-only tab', () => {
+      press(2000, 'E', 'C', 'Enter');
+      sessionService.readOnly = true;
+      const confirm = spyOn(window, 'confirm');
+      component.resetSession();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(component.session.tags.length).toBe(1);
+      sessionService.readOnly = false;
+    });
+
     it('should say why an import was refused', async () => {
       const input = {files: [new File(['{"format": "x"}'], 'tags.json')], value: 'x'} as unknown as HTMLInputElement;
       component.importTags(input);

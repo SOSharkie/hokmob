@@ -356,6 +356,33 @@ export class TaggingComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Starts this game over: deletes its tags, Space presses, clock checks, pauses and skips, after asking when there's
+   * anything to lose. For practice runs and testing.
+   */
+  public resetSession(): void {
+    if (!this.session || this.readOnly) {
+      return;
+    }
+    const tagCount = this.session.tags.length;
+    const hasSync = this.session.anchors.length > 0 || this.session.timeline.length > 0;
+    if ((tagCount || hasSync) && !window.confirm('Start this game over? This deletes ' +
+        (tagCount ? tagCount + (tagCount === 1 ? ' tag' : ' tags') + ' and ' : '') + 'the clock sync.')) {
+      return;
+    }
+    if (!this.sessionService.replace({...this.session, anchors: [], timeline: [], tags: [], nextId: 1})) {
+      return;
+    }
+    this.session = this.sessionService.session;
+    this.grammar = TagGrammarUtils.emptyState;
+    this.armedFaceoffEventId = null;
+    this.isFaceoffPickerOpen = false;
+    this.importMessage = null;
+    this.resolveSession();
+    this.showFlash('Started over: Space at the opening faceoff');
+    this.refresh();
+  }
+
   /** Opens the session, then ticks the clock. */
   private start(): void {
     const playByPlay = this.playByPlay;
