@@ -27,8 +27,9 @@ fails (the stat cells show "-").
      e.g. 2006 #3 Toews).
    - A year whose draft hasn't happened yet answers **404** (`draft/picks/2027/1`, until the 2027 draft).
 2. **`/api/nhl-stats/draft?year=&round=`** — career rows keyed by `draftOverall`, sorted by pick. The backend runs
-   three stats API queries in parallel, all `isAggregate=true&isGame=false&limit=-1` with
-   `cayenneExp=draftYear={year} and draftRound={round} and gameTypeId=2`:
+   three stats API queries in parallel, all `isAggregate=true&isGame=false`, paged by `playerId`, with
+   `cayenneExp=draftRound={round} and draftYear={year} and gameTypeId=2 and seasonId<={current} and
+   seasonId>=19171918` (the stats API wants a season range with a draft filter, see "Query rules" in `nhl-api.md`):
    - `skater/bios` (has `draftOverall`, games, goals, assists and points),
    - `goalie/bios` (has `draftOverall` but no scoring) joined on `playerId` with `goalie/summary` (scoring but no
      `draftOverall`); a goalie missing from the summary gets zeros.

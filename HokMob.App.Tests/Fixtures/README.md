@@ -12,4 +12,5 @@ writing one by hand.
 | `schedule-2027-04-10.json`, `schedule-2027-04-17.json` | api-web `schedule/2027-04-10` and `/2027-04-17`: the 2026-27 regular season's last day and the week after, no playoffs scheduled yet |
 | `schedule-2021-05-19.json`, `schedule-2021-05-12.json` | api-web `schedule/2021-05-19` and `/2021-05-12`: 2020-21, whose playoffs started on 05-15, before its last regular season day (05-19) |
 | `skater-summary-games-8478402.json` | Stats API `skater/summary?isAggregate=false&isGame=true`, McDavid's last 10 games |
-| `team-summary-games-8478402.json` | Stats API `team/summary?isAggregate=false&isGame=true&cayenneExp=gameId in (…)` for those 10 games, with two shootouts (2026020375, 2026020441) |
+| `club-schedule-season-EDM-20262027.json` | api-web `club-schedule-season/EDM/20262027`, captured 2026-12-17: the games of those 10, with two shootouts (2026020375, 2026020441) and an overtime (2026020427), and the next unplayed game |
+| `player-landing-8478402.json` | api-web `player/8478402/landing`, captured 2026-12-17, each array cut to one item |

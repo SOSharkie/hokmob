@@ -21,7 +21,7 @@
 // expect the running app's own api-web calls to fail now and then while it runs: the limit is per IP address.
 const fs = require('fs');
 const path = require('path');
-const {getAllRows} = require('./stats-api-pages');
+const {getAllRows, cayenneExp, seasonRange} = require('./stats-api-pages');
 const {getSeasonGames, finalGameState} = require('./nhl-season-games');
 
 const playByPlayUrl = id => `https://api-web.nhle.com/v1/gamecenter/${id}/play-by-play`;
@@ -90,7 +90,7 @@ function compactGame(game) {
  * stats-api-pages.js).
  */
 async function statsRows(report, expression, isGame, sortFields) {
-  const url = `${statsUrl}${report}?${isGame ? 'isAggregate=false&isGame=true&' : ''}cayenneExp=${encodeURIComponent(expression)}`;
+  const url = `${statsUrl}${report}?isAggregate=false&isGame=${isGame}&cayenneExp=${encodeURIComponent(expression)}`;
   return getAllRows(url, sortFields, statsPage);
 }
 
@@ -104,7 +104,12 @@ async function statsPage(url) {
         if (!Array.isArray(json.data)) throw new Error(json.message ?? 'no data');
         return json;
       }
+      if (response.status === 400) {
+        // A query the stats API doesn't allow, like "Unsupported request (SEASON)": asking again won't help
+        throw Object.assign(new Error(`HTTP 400 ${(await response.text()).slice(0, 200)} (${url})`), {fatal: true});
+      }
     } catch (error) {
+      if (error.fatal) throw error;
       if (attempt === 19) throw error;
     }
     await sleep(15000);
@@ -184,7 +189,8 @@ async function saveLogs(season, games, dir) {
     const rows = [];
     for (let from = games[0].gameDate; from <= games[games.length - 1].gameDate; from = addDays(from, 14)) {
       const data = await statsRows('skater/timeonice',
-        `seasonId=${season} and gameTypeId=2 and gameDate>="${from}" and gameDate<="${addDays(from, 13)} 23:59:59"`, true,
+        // the stats API rejects a season with a date range (SEASON_AND_DATE)
+        cayenneExp('gameTypeId=2', `gameDate>="${from}"`, `gameDate<="${addDays(from, 13)} 23:59:59"`), true,
         ['gameId', 'playerId']);
       data.forEach(r => rows.push([r.gameId, r.playerId, r.teamAbbrev, r.positionCode, r.timeOnIce, r.evTimeOnIce, r.ppTimeOnIce,
         r.shTimeOnIce, r.shifts]));
@@ -195,7 +201,7 @@ async function saveLogs(season, games, dir) {
     console.log(`${season}: ${rows.length} skater rows in ${path.basename(skaterFile)}`);
   }
   if (gameCount(goalieFile) < games.length) {
-    const data = await statsRows('goalie/summary', `seasonId=${season} and gameTypeId=2`, true, ['gameId', 'playerId']);
+    const data = await statsRows('goalie/summary', cayenneExp('gameTypeId=2', seasonRange(season)), true, ['gameId', 'playerId']);
     const rows = data.map(r => [r.gameId, r.playerId, r.teamAbbrev, r.gamesStarted, r.shotsAgainst, r.saves, r.goalsAgainst, r.timeOnIce]);
     fs.writeFileSync(goalieFile, csv(['gameId', 'playerId', 'team', 'started', 'shotsAgainst', 'saves', 'goalsAgainst', 'toi'], rows));
     console.log(`${season}: ${rows.length} goalie rows in ${path.basename(goalieFile)}`);
@@ -204,19 +210,19 @@ async function saveLogs(season, games, dir) {
 
 /** Every skater's and goalie's totals for the season: what a player had done before a later season, for rating a lineup. */
 async function saveTotals(season, dir) {
-  const skaters = await statsRows('skater/summary', `seasonId=${season} and gameTypeId=2`, false, ['playerId']);
+  const skaters = await statsRows('skater/summary', cayenneExp('gameTypeId=2', seasonRange(season)), false, ['playerId']);
   fs.writeFileSync(path.join(dir, `${season}-2-skater-totals.csv`), csv(
     ['playerId', 'position', 'games', 'goals', 'assists', 'points', 'evPoints', 'shots', 'toiPerGame'],
     skaters.map(r => [r.playerId, r.positionCode, r.gamesPlayed, r.goals, r.assists, r.points, r.evPoints, r.shots,
       Math.round(r.timeOnIcePerGame)]).sort((a, b) => a[0] - b[0])));
   await sleep(1500);
-  const goalies = await statsRows('goalie/summary', `seasonId=${season} and gameTypeId=2`, false, ['playerId']);
+  const goalies = await statsRows('goalie/summary', cayenneExp('gameTypeId=2', seasonRange(season)), false, ['playerId']);
   fs.writeFileSync(path.join(dir, `${season}-2-goalie-totals.csv`), csv(
     ['playerId', 'games', 'started', 'shotsAgainst', 'saves', 'goalsAgainst', 'toi'],
     goalies.map(r => [r.playerId, r.gamesPlayed, r.gamesStarted, r.shotsAgainst, r.saves, r.goalsAgainst, r.timeOnIce])
       .sort((a, b) => a[0] - b[0])));
   await sleep(1500);
-  const bios = await statsRows('skater/bios', `seasonId=${season} and gameTypeId=2`, false, ['playerId']);
+  const bios = await statsRows('skater/bios', cayenneExp('gameTypeId=2', seasonRange(season)), false, ['playerId']);
   fs.writeFileSync(path.join(dir, `${season}-2-skater-bios.csv`), csv(
     ['playerId', 'birthDate', 'height', 'weight', 'firstSeason', 'draftYear', 'draftOverall'],
     bios.map(r => [r.playerId, r.birthDate, r.height, r.weight, r.firstSeasonForGameType, r.draftYear ?? '', r.draftOverall ?? ''])

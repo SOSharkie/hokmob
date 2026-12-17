@@ -10,7 +10,9 @@ namespace HokMob.App.Services
     /// <summary>
     /// Typed HttpClient for the NHL stats API (https://api.nhle.com/stats/rest/en/), which sends no CORS header and so
     /// can only be called from the server. Every query is built here or by the controller, never forwarded from the
-    /// browser, so the routes on top of this client aren't an open proxy.
+    /// browser, so the routes on top of this client aren't an open proxy. Since 2026-12 the stats API only answers the
+    /// queries NHL.com's stats pages send: build filters with StatsApiFilter, and give every query isAggregate, isGame
+    /// and a sort that ends on an ID (see "Query rules" in docs/nhl-api.md).
     /// </summary>
     public class NhlStatsApiClient
     {
@@ -19,8 +21,8 @@ namespace HokMob.App.Services
         private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
 
         /// <summary>
-        /// The most rows the stats API returns per request, whatever the limit (it was 10,000 until 2026-11, and
-        /// limit=-1 returned them all). GetAllReportRowsAsync asks for the rest page by page.
+        /// The most rows the stats API returns per request (it was 10,000 until 2026-11, and limit=-1 returned them
+        /// all; since 2026-12 limit=-1 is rejected). GetAllReportRowsAsync asks for the rest page by page.
         /// </summary>
         public const int PageSize = 100;
 
@@ -44,8 +46,12 @@ namespace HokMob.App.Services
 
         private static readonly SemaphoreSlim PageRequests = new(MaxConcurrentPages);
 
-        /// <summary>The message of the stats API's 400 for a filter a report doesn't allow.</summary>
-        private const string InvalidFilterMessage = "Invalid filter";
+        /// <summary>
+        /// The messages of the stats API's 400 for a query it doesn't allow: "Invalid filter" for a filter a report
+        /// doesn't have, and since 2026-12 "Unsupported request (RULE)" for a query NHL.com's stats pages wouldn't send,
+        /// like "(SEASON)" for seasonId=20262027.
+        /// </summary>
+        private static readonly string[] RejectedQueryMessages = {"Invalid filter", "Unsupported request"};
 
         /// <summary>
         /// The report and filter pairs already logged as rejected (LogRejectedFilter), up to MaxRejectedFiltersLogged,
@@ -74,16 +80,24 @@ namespace HokMob.App.Services
         }
 
         /// <summary>
-        /// Gets the rows of a stats API report, like "skater/summary". Returns null when the upstream call fails or
-        /// answers with something other than a { data: [...] } body, so the caller decides whether that part is
-        /// required. Successful responses are cached for 5 minutes, so all visitors share one upstream request.
+        /// Gets one page of a stats API report, like "skater/summary": the first rows in the parameters' sort, at most
+        /// PageSize of them. Returns null when the upstream call fails or answers with something other than a
+        /// { data: [...] } body, so the caller decides whether that part is required. Successful responses are cached
+        /// for 5 minutes, so all visitors share one upstream request.
         /// </summary>
-        /// <param name="report">The report path, like "skater/realtime" or "game".</param>
-        /// <param name="parameters">The query parameters, like cayenneExp and sort.</param>
+        /// <param name="report">The report path, like "skater/realtime" or "season".</param>
+        /// <param name="parameters">The query parameters, like cayenneExp, sort and limit (1 to PageSize). start=0 is
+        /// added to a query with a limit, which the stats API requires.</param>
         public async Task<List<JsonObject>?> GetReportAsync(string report,
             IEnumerable<KeyValuePair<string, string>> parameters, CancellationToken cancellationToken)
         {
-            var relativeUrl = report + "?" + string.Join('&', parameters.Select(parameter =>
+            var parameterList = parameters.ToList();
+            if (parameterList.Any(parameter => parameter.Key == "limit") &&
+                parameterList.All(parameter => parameter.Key != "start"))
+            {
+                parameterList.Add(new KeyValuePair<string, string>("start", "0"));
+            }
+            var relativeUrl = report + "?" + string.Join('&', parameterList.Select(parameter =>
                 Uri.EscapeDataString(parameter.Key) + "=" + Uri.EscapeDataString(parameter.Value)));
             var cacheKey = "nhl-stats:" + relativeUrl;
 
@@ -97,13 +111,6 @@ namespace HokMob.App.Services
             {
                 return null;
             }
-            if (page.Rows.Count < page.Total && parameters.Any(parameter => parameter is {Key: "limit", Value: "-1"}))
-            {
-                // limit=-1 no longer returns every row, so the caller is missing some (see PageSize)
-                _logger.LogWarning("NHL stats API returned {Count} of {Total} rows for {Url}; use GetAllReportRowsAsync",
-                    page.Rows.Count, page.Total, relativeUrl);
-            }
-
             _cache.Set(cacheKey, page.Rows, new MemoryCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = CacheDuration,
@@ -119,7 +126,8 @@ namespace HokMob.App.Services
         /// and concurrent callers of the same query share one read.
         /// </summary>
         /// <param name="report">The report path, like "team/summary".</param>
-        /// <param name="parameters">The query parameters, like cayenneExp, without limit, start or sort.</param>
+        /// <param name="parameters">The query parameters, isAggregate, isGame and cayenneExp, without limit, start or
+        /// sort.</param>
         /// <param name="sortProperties">The fields to sort by, ascending, like gameId then teamId.</param>
         public async Task<List<JsonObject>?> GetAllReportRowsAsync(string report,
             IEnumerable<KeyValuePair<string, string>> parameters, IEnumerable<string> sortProperties,
@@ -225,12 +233,14 @@ namespace HokMob.App.Services
                 using var response = await _httpClient.GetAsync(relativeUrl, cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
-                    if (response.StatusCode == HttpStatusCode.BadRequest &&
-                        (await response.Content.ReadAsStringAsync(cancellationToken))
-                        .Contains(InvalidFilterMessage, StringComparison.OrdinalIgnoreCase))
+                    if (response.StatusCode == HttpStatusCode.BadRequest)
                     {
-                        LogRejectedFilter(relativeUrl);
-                        return null;
+                        var message = await response.Content.ReadAsStringAsync(cancellationToken);
+                        if (RejectedQueryMessages.Any(rejected => message.Contains(rejected, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            LogRejectedQuery(relativeUrl, message.Length > 200 ? message[..200] : message);
+                            return null;
+                        }
                     }
                     _logger.LogWarning("NHL stats API returned {StatusCode} for {Url}", (int)response.StatusCode, relativeUrl);
                     return null;
@@ -255,11 +265,12 @@ namespace HokMob.App.Services
         }
 
         /// <summary>
-        /// Logs a query the stats API rejected with 400 "Invalid filter": a warning the first time for each report and
-        /// filter, so a report that stops allowing a filter shows up in the logs without flooding them (the game report
-        /// did in 2026-12, see "Stats API queries" in docs/nhl-api.md), and at debug level after that.
+        /// Logs a query the stats API rejected with 400 "Invalid filter" or "Unsupported request (RULE)": a warning
+        /// the first time for each report and filter, with the stats API's message, so a report that stops allowing a
+        /// query shows up in the logs without flooding them (see "Query rules" in docs/nhl-api.md), and at debug level
+        /// after that.
         /// </summary>
-        private void LogRejectedFilter(string relativeUrl)
+        private void LogRejectedQuery(string relativeUrl, string message)
         {
             var queryStart = relativeUrl.IndexOf('?');
             var report = queryStart < 0 ? relativeUrl : relativeUrl[..queryStart];
@@ -268,12 +279,12 @@ namespace HokMob.App.Services
             if (RejectedFilters.Count < MaxRejectedFiltersLogged && RejectedFilters.TryAdd(report + "?" + filter, 0))
             {
                 _logger.LogWarning(
-                    "NHL stats API rejected the filter \"{Filter}\" of the {Report} report as invalid; the report may no longer allow it ({Url})",
-                    filter, report, relativeUrl);
+                    "NHL stats API rejected the filter \"{Filter}\" of the {Report} report with {Message}; the report may no longer allow the query ({Url})",
+                    filter, report, message, relativeUrl);
             }
             else
             {
-                _logger.LogDebug("NHL stats API returned 400 Invalid filter for {Url}", relativeUrl);
+                _logger.LogDebug("NHL stats API returned 400 {Message} for {Url}", message, relativeUrl);
             }
         }
 

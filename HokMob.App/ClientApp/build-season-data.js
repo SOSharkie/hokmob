@@ -15,7 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const {getAllRows} = require('./stats-api-pages');
+const {getAllRows, cayenneExp, seasonRange} = require('./stats-api-pages');
 const {getSeasonGames, finalGameState} = require('./nhl-season-games');
 
 const statsUrl = 'https://api.nhle.com/stats/rest/en/';
@@ -81,7 +81,9 @@ async function getReport(report, params, sortFields) {
 }
 
 /**
- * Fetches one page of a stats API report, retrying a few times, and waiting longer after a 429.
+ * Fetches one page of a stats API report, retrying a few times, and waiting longer after a 429. A 400 isn't retried:
+ * it's a query the stats API doesn't allow, and its message says which rule it broke, like "Unsupported request
+ * (SEASON)" (see "Query rules" in docs/nhl-api.md).
  */
 async function fetchPage(report, url) {
   for (let attempt = 1; ; attempt++) {
@@ -94,6 +96,10 @@ async function fetchPage(report, url) {
         await sleep(delay);
         continue;
       }
+      if (response.status === 400) {
+        const message = (await response.text()).slice(0, 200);
+        throw Object.assign(new Error(`${report}: HTTP 400 ${message} (${url})`), {fatal: true});
+      }
       if (!response.ok) {
         throw new Error(`${report}: HTTP ${response.status}`);
       }
@@ -103,7 +109,7 @@ async function fetchPage(report, url) {
       }
       return body;
     } catch (error) {
-      if (attempt >= maxAttempts) {
+      if (error.fatal || attempt >= maxAttempts) {
         throw error;
       }
       const delay = retryDelayMs * attempt;
@@ -134,8 +140,17 @@ async function runAll(tasks) {
   return results;
 }
 
-function gameRowParams(filter) {
-  return {isAggregate: 'false', isGame: 'true', cayenneExp: filter};
+function gameRowParams(...clauses) {
+  return {isAggregate: 'false', isGame: 'true', cayenneExp: cayenneExp(...clauses)};
+}
+
+/**
+ * Every team's franchise ID, by team ID, from the stats API's team report. The stats API no longer filters by teamId
+ * (400 "Unsupported request (TEAM)"), only by franchiseId, and a franchise has one team in a season.
+ */
+async function getFranchiseIds() {
+  const teams = await fetchPage('team', statsUrl + 'team');
+  return new Map(teams.data.map(team => [team.id, team.franchiseId]));
 }
 
 /** A player's per game rows are unique by player and game. */
@@ -196,7 +211,7 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const seasonFilter = `seasonId=${season} and gameTypeId=${gameType}`;
+  const seasonFilter = [`gameTypeId=${gameType}`, ...seasonRange(season)];
 
   console.log(`Fetching the ${season} games (game type ${gameType})`);
   // From api-web's schedule: the stats API's game report no longer lists a season (nhl-season-games.js)
@@ -215,12 +230,19 @@ async function main() {
   const teamIds = [...new Set(gameRows.flatMap(game => [game.homeTeamId, game.visitingTeamId]))]
       .sort((teamA, teamB) => teamA - teamB);
 
-  // Asked team by team, so each row's team is known: a team's season is about 1,500 skater rows, 15 pages
+  // Asked team by team, so each row's team is known: a team's season is about 1,500 skater rows, 15 pages. The stats
+  // API filters by franchise, and a franchise has one team in a season
+  const franchiseIds = await getFranchiseIds();
+  const missingFranchise = teamIds.find(teamId => !franchiseIds.has(teamId));
+  if (missingFranchise) {
+    throw new Error(`Team ${missingFranchise} isn't in the stats API's team report`);
+  }
   const reports = Object.keys(skaterReports);
   console.log(`Fetching ${reports.length} skater reports for ${teamIds.length} teams`);
   const teamReports = teamIds.flatMap(teamId => reports.map(report => ({teamId, report})));
   const teamReportRows = await runAll(teamReports.map(({teamId, report}) => () =>
-      getReport(report, gameRowParams(`${seasonFilter} and teamId=${teamId}`), playerGameSort).then(finalGameRows)));
+      getReport(report, gameRowParams(seasonFilter, `franchiseId=${franchiseIds.get(teamId)}`), playerGameSort)
+          .then(finalGameRows)));
   const skaterRows = teamIds.flatMap(teamId => {
     const reportRows = Object.fromEntries(reports.map(report =>
         [report, teamReportRows[teamReports.findIndex(task => task.teamId === teamId && task.report === report)]]));

@@ -17,7 +17,7 @@ namespace HokMob.App.Services
     {
         /// <summary>
         /// The policy for endpoints that fan out to many upstream requests or cost NST tokens: /api/nst/*, and the stats
-        /// API's player, league players, team games and draft endpoints.
+        /// API's player, season players, league players, team games and draft endpoints.
         /// </summary>
         public const string Expensive = "expensive";
 
