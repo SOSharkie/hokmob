@@ -87,7 +87,9 @@ namespace HokMob.App.Controllers
         /// { regularSeasons, playoffSeasons, recentGames }. A skater's rows include the realtime stats (hits, blocks,
         /// takeaways and giveaways), and their per game rows the faceoffs taken, the primary/secondary assist split,
         /// the power play assists and the penalties drawn. A goalie's per game rows include the saves by strength. Recent games have the
-        /// final score, and are newest first with playoff and regular season games mixed.
+        /// final score, and are newest first with playoff and regular season games mixed. The stats API no longer
+        /// filters by player ID, so the player is looked up by name, from api-web's player landing, and their rows are
+        /// kept by ID (see "Query rules" in docs/nhl-api.md).
         /// </summary>
         /// <param name="id">The NHL player ID.</param>
         /// <param name="position">"skater" (the default) or "goalie", from the player landing's position.</param>
@@ -103,38 +105,63 @@ namespace HokMob.App.Controllers
             var summaryReport = isGoalie ? "goalie/summary" : "skater/summary";
             var gameExtrasReport = isGoalie ? "goalie/savesByStrength" : "skater/realtime";
 
-            // Everything but the scores of the recent games, which need their game IDs, is asked for at once.
-            var regularSeasonsTask = _nhlStatsApiClient.GetReportAsync(summaryReport, GetSeasonParameters(id, 2), cancellationToken);
-            var playoffSeasonsTask = _nhlStatsApiClient.GetReportAsync(summaryReport, GetSeasonParameters(id, 3), cancellationToken);
-            var recentGamesTask = _nhlStatsApiClient.GetReportAsync(summaryReport, GetRecentGameParameters(id), cancellationToken);
-            var recentGameExtrasTask = _nhlStatsApiClient.GetReportAsync(gameExtrasReport, GetRecentGameParameters(id), cancellationToken);
+            var names = await GetPlayerNamesAsync(id, cancellationToken);
+            if (names == null)
+            {
+                return StatusCode(StatusCodes.Status502BadGateway);
+            }
+            // The full name finds nearly every player; the last name alone is for one whose name the stats API spells
+            // differently. A player without NHL games has no rows either way
+            string? nameFilter = null;
+            List<JsonObject>? regularSeasons = null;
+            foreach (var name in names)
+            {
+                nameFilter = StatsApiFilter.PlayerName(isGoalie, name);
+                if (nameFilter == null)
+                {
+                    continue;
+                }
+                regularSeasons = await GetPlayerSeasonsAsync(summaryReport, id, 2, nameFilter, cancellationToken);
+                if (regularSeasons == null || regularSeasons.Count > 0)
+                {
+                    break;
+                }
+            }
+            if (regularSeasons == null || nameFilter == null)
+            {
+                return StatusCode(StatusCodes.Status502BadGateway);
+            }
+
+            // Everything else but the scores of the recent games, which need their game IDs, is asked for at once.
+            var playoffSeasonsTask = GetPlayerSeasonsAsync(summaryReport, id, 3, nameFilter, cancellationToken);
+            var recentGamesTask = GetRecentGamesAsync(summaryReport, id, nameFilter, cancellationToken);
+            var recentGameExtrasTask = GetRecentGamesAsync(gameExtrasReport, id, nameFilter, cancellationToken);
             var regularSeasonExtrasTask = isGoalie
                 ? Task.FromResult<List<JsonObject>?>(null)
-                : _nhlStatsApiClient.GetReportAsync("skater/realtime", GetSeasonParameters(id, 2), cancellationToken);
+                : GetPlayerSeasonsAsync("skater/realtime", id, 2, nameFilter, cancellationToken);
             var playoffSeasonExtrasTask = isGoalie
                 ? Task.FromResult<List<JsonObject>?>(null)
-                : _nhlStatsApiClient.GetReportAsync("skater/realtime", GetSeasonParameters(id, 3), cancellationToken);
+                : GetPlayerSeasonsAsync("skater/realtime", id, 3, nameFilter, cancellationToken);
             var recentGameFaceoffsTask = isGoalie
                 ? Task.FromResult<List<JsonObject>?>(null)
-                : _nhlStatsApiClient.GetReportAsync("skater/faceoffwins", GetRecentGameParameters(id), cancellationToken);
+                : GetRecentGamesAsync("skater/faceoffwins", id, nameFilter, cancellationToken);
             var recentGameAssistsTask = isGoalie
                 ? Task.FromResult<List<JsonObject>?>(null)
-                : _nhlStatsApiClient.GetReportAsync("skater/scoringpergame", GetRecentGameParameters(id), cancellationToken);
+                : GetRecentGamesAsync("skater/scoringpergame", id, nameFilter, cancellationToken);
             var recentGamePowerPlayTask = isGoalie
                 ? Task.FromResult<List<JsonObject>?>(null)
-                : _nhlStatsApiClient.GetReportAsync("skater/powerplay", GetRecentGameParameters(id), cancellationToken);
+                : GetRecentGamesAsync("skater/powerplay", id, nameFilter, cancellationToken);
             var recentGamePenaltiesTask = isGoalie
                 ? Task.FromResult<List<JsonObject>?>(null)
-                : _nhlStatsApiClient.GetReportAsync("skater/penalties", GetRecentGameParameters(id), cancellationToken);
+                : GetRecentGamesAsync("skater/penalties", id, nameFilter, cancellationToken);
 
-            await Task.WhenAll(regularSeasonsTask, playoffSeasonsTask, recentGamesTask, recentGameExtrasTask,
+            await Task.WhenAll(playoffSeasonsTask, recentGamesTask, recentGameExtrasTask,
                 regularSeasonExtrasTask, playoffSeasonExtrasTask, recentGameFaceoffsTask, recentGameAssistsTask,
                 recentGamePowerPlayTask, recentGamePenaltiesTask);
 
-            var regularSeasons = regularSeasonsTask.Result;
             var playoffSeasons = playoffSeasonsTask.Result;
-            var recentGames = recentGamesTask.Result;
-            if (regularSeasons == null || playoffSeasons == null || recentGames == null)
+            var recentGames = recentGamesTask.Result?.Take(RecentGameCount).ToList();
+            if (playoffSeasons == null || recentGames == null)
             {
                 return StatusCode(StatusCodes.Status502BadGateway);
             }
@@ -198,13 +225,15 @@ namespace HokMob.App.Controllers
         /// Returns the season stats of some players, as { players } in no particular order: the stats page's top 25 of a
         /// category, whose order comes from the leaders. A skater's rows include the realtime stats (hits, blocks,
         /// takeaways and giveaways), which are left out when that call fails. A player traded during the season has one
-        /// row, with every team of the season ("CGY,VAN").
+        /// row, with every team of the season ("CGY,VAN"). The stats API no longer filters by player ID, so every
+        /// player's row of the season is read, page by page, the same reads as /league-players, which share their cache.
         /// </summary>
         /// <param name="season">The season ID, like 20252026.</param>
         /// <param name="gameType">2 for the regular season, 3 for the playoffs.</param>
         /// <param name="position">"skater" or "goalie".</param>
         /// <param name="ids">The player IDs, comma separated, at most 25 of them.</param>
         [HttpGet("season-players")]
+        [EnableRateLimiting(RateLimits.Expensive)]
         public async Task<IActionResult> GetSeasonPlayerStats(int season, int gameType, string? position, string? ids,
             CancellationToken cancellationToken)
         {
@@ -216,19 +245,22 @@ namespace HokMob.App.Controllers
             }
             var isGoalie = position == "goalie";
 
-            var parameters = GetSeasonPlayerParameters(season, gameType, playerIds);
-            var summaryTask = _nhlStatsApiClient.GetReportAsync(isGoalie ? "goalie/summary" : "skater/summary",
-                parameters, cancellationToken);
+            var parameters = GetSeasonParameters(season, gameType);
+            var summaryTask = _nhlStatsApiClient.GetAllReportRowsAsync(isGoalie ? "goalie/summary" : "skater/summary",
+                parameters, LeaguePlayerSort, cancellationToken);
             var realtimeTask = isGoalie
                 ? Task.FromResult<List<JsonObject>?>(null)
-                : _nhlStatsApiClient.GetReportAsync("skater/realtime", parameters, cancellationToken);
+                : _nhlStatsApiClient.GetAllReportRowsAsync("skater/realtime", parameters, LeaguePlayerSort,
+                    cancellationToken);
             await Task.WhenAll(summaryTask, realtimeTask);
 
-            var players = summaryTask.Result;
-            if (players == null)
+            if (summaryTask.Result == null)
             {
                 return StatusCode(StatusCodes.Status502BadGateway);
             }
+            var players = summaryTask.Result
+                .Where(row => GetLongValue(row["playerId"]) is { } playerId && playerIds.Contains(playerId))
+                .ToList();
             Merge(players, realtimeTask.Result, "playerId", SkaterRealtimeFields);
 
             return new JsonResult(new JsonObject {["players"] = ToJsonArray(players)});
@@ -260,25 +292,15 @@ namespace HokMob.App.Controllers
             var reports = isGoalie ? LeagueGoalieReports : LeagueSkaterReports;
             var fields = isGoalie ? LeagueGoalieFields : LeagueSkaterFields;
 
-            var parameters = new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("cayenneExp", $"seasonId={season} and gameTypeId={playerGameType}")
-            };
+            var parameters = GetSeasonParameters(season, playerGameType);
             // A season is up to about 1,000 skaters per report, so each is read page by page, by player ID: a player
             // has one row per season
             var reportTasks = reports
                 .Select(report => _nhlStatsApiClient.GetAllReportRowsAsync(report, parameters, LeaguePlayerSort,
                     cancellationToken))
                 .ToList();
-            var teamsTask = _nhlStatsApiClient.GetReportAsync("team/summary", new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("limit", "-1"),
-                new KeyValuePair<string, string>("cayenneExp", $"seasonId={season} and gameTypeId={playerGameType}")
-            }, cancellationToken);
+            var teamsTask = _nhlStatsApiClient.GetAllReportRowsAsync("team/summary", parameters, TeamSort,
+                cancellationToken);
             await Task.WhenAll(reportTasks.Cast<Task>().Append(teamsTask));
             if (reportTasks.Any(task => task.Result == null) || teamsTask.Result == null)
             {
@@ -324,6 +346,9 @@ namespace HokMob.App.Controllers
         /// <summary>The order the league player reports are paged in. A player has one row per season.</summary>
         private static readonly string[] LeaguePlayerSort = {"playerId"};
 
+        /// <summary>The order a season's team rows are paged in. A team has one row per season.</summary>
+        private static readonly string[] TeamSort = {"teamId"};
+
         /// <summary>
         /// The columns of /league-players for skaters: the report each comes from (an index into LeagueSkaterReports)
         /// and its field. The 5v5 shot attempts (sat, Corsi; usat, Fenwick) are on ice, for and against. penalties is
@@ -356,9 +381,10 @@ namespace HokMob.App.Controllers
 
         /// <summary>
         /// Returns a team's player stats for one season, as { skaters, goalies } in no particular order: the team page's
-        /// player stats tab. Filtered by team, the stats API counts only a traded player's games for this team, though
-        /// teamAbbrevs still lists every team of their season ("SJS,NYR"). A skater's rows include the realtime stats
-        /// (hits, blocks, takeaways and giveaways), which are left out when that call fails.
+        /// player stats tab. The stats API filters by franchise, not team, and a franchise has one team in a season.
+        /// Filtered by franchise, it counts only a traded player's games for this team, though teamAbbrevs still lists
+        /// every team of their season ("SJS,NYR"). A skater's rows include the realtime stats (hits, blocks, takeaways
+        /// and giveaways), which are left out when that call fails.
         /// </summary>
         /// <param name="teamId">The NHL team ID, like 28.</param>
         /// <param name="season">The season ID, like 20252026.</param>
@@ -372,17 +398,23 @@ namespace HokMob.App.Controllers
                 return BadRequest();
             }
 
-            var parameters = new[]
+            var franchise = await GetFranchiseIdAsync(teamId, cancellationToken);
+            if (!franchise.Succeeded)
             {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("limit", "-1"),
-                new KeyValuePair<string, string>("cayenneExp",
-                    $"seasonId={season} and gameTypeId={gameType} and teamId={teamId}")
-            };
-            var skatersTask = _nhlStatsApiClient.GetReportAsync("skater/summary", parameters, cancellationToken);
-            var realtimeTask = _nhlStatsApiClient.GetReportAsync("skater/realtime", parameters, cancellationToken);
-            var goaliesTask = _nhlStatsApiClient.GetReportAsync("goalie/summary", parameters, cancellationToken);
+                return StatusCode(StatusCodes.Status502BadGateway);
+            }
+            if (franchise.FranchiseId == null)
+            {
+                return BadRequest();
+            }
+
+            var parameters = GetSeasonParameters(season, gameType, $"franchiseId={franchise.FranchiseId}");
+            var skatersTask = _nhlStatsApiClient.GetAllReportRowsAsync("skater/summary", parameters, LeaguePlayerSort,
+                cancellationToken);
+            var realtimeTask = _nhlStatsApiClient.GetAllReportRowsAsync("skater/realtime", parameters, LeaguePlayerSort,
+                cancellationToken);
+            var goaliesTask = _nhlStatsApiClient.GetAllReportRowsAsync("goalie/summary", parameters, LeaguePlayerSort,
+                cancellationToken);
             await Task.WhenAll(skatersTask, realtimeTask, goaliesTask);
 
             var skaters = skatersTask.Result;
@@ -416,13 +448,8 @@ namespace HokMob.App.Controllers
                 return BadRequest();
             }
 
-            var teams = await _nhlStatsApiClient.GetReportAsync("team/summary", new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("limit", "-1"),
-                new KeyValuePair<string, string>("cayenneExp", $"seasonId={season} and gameTypeId={teamGameType}")
-            }, cancellationToken);
+            var teams = await _nhlStatsApiClient.GetAllReportRowsAsync("team/summary",
+                GetSeasonParameters(season, teamGameType), TeamSort, cancellationToken);
 
             if (teams == null)
             {
@@ -451,12 +478,8 @@ namespace HokMob.App.Controllers
                 return BadRequest();
             }
 
-            var parameters = new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "true"),
-                new KeyValuePair<string, string>("cayenneExp", $"seasonId={season} and gameTypeId={teamGameType}")
-            };
+            var parameters = GetReportParameters(false, true,
+                StatsApiFilter.Build([$"gameTypeId={teamGameType}", ..StatsApiFilter.Seasons(season)]));
             // A season is up to 2,624 rows per report, so each is read page by page, in an order that's unique per row
             var reportTasks = TeamGameReports
                 .Select(report => _nhlStatsApiClient.GetAllReportRowsAsync(report, parameters, TeamGameSort,
@@ -628,9 +651,13 @@ namespace HokMob.App.Controllers
             }
 
             // The bios have the overall pick, but only a goalie's summary has their goals and assists.
-            var skaterBiosTask = _nhlStatsApiClient.GetReportAsync("skater/bios", GetDraftParameters(year, round), cancellationToken);
-            var goalieBiosTask = _nhlStatsApiClient.GetReportAsync("goalie/bios", GetDraftParameters(year, round), cancellationToken);
-            var goalieSummaryTask = _nhlStatsApiClient.GetReportAsync("goalie/summary", GetDraftParameters(year, round), cancellationToken);
+            var parameters = GetDraftParameters(year, round);
+            var skaterBiosTask = _nhlStatsApiClient.GetAllReportRowsAsync("skater/bios", parameters, LeaguePlayerSort,
+                cancellationToken);
+            var goalieBiosTask = _nhlStatsApiClient.GetAllReportRowsAsync("goalie/bios", parameters, LeaguePlayerSort,
+                cancellationToken);
+            var goalieSummaryTask = _nhlStatsApiClient.GetAllReportRowsAsync("goalie/summary", parameters,
+                LeaguePlayerSort, cancellationToken);
             await Task.WhenAll(skaterBiosTask, goalieBiosTask, goalieSummaryTask);
 
             var skaterBios = skaterBiosTask.Result;
@@ -788,66 +815,158 @@ namespace HokMob.App.Controllers
         }
 
         /// <summary>
-        /// The query for a player's per season rows of one game type. Rows don't say which game type they are, so the
-        /// regular season and the playoffs are asked for separately.
+        /// The parameters every stats API query needs (the stats API rejects one without isAggregate and isGame), with
+        /// its filter. The paged reads add the sort, limit and start.
         /// </summary>
-        private static KeyValuePair<string, string>[] GetSeasonParameters(int playerId, int gameType)
+        private static KeyValuePair<string, string>[] GetReportParameters(bool isAggregate, bool isGame, string filter)
         {
-            return new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("limit", "-1"),
-                new KeyValuePair<string, string>("cayenneExp", $"playerId={playerId} and gameTypeId={gameType}")
-            };
+            return
+            [
+                new("isAggregate", isAggregate ? "true" : "false"),
+                new("isGame", isGame ? "true" : "false"),
+                new("cayenneExp", filter)
+            ];
         }
 
         /// <summary>
-        /// The query for a player's last 10 games, newest first. Games of this season and the one before it are asked
-        /// for, so a player who hasn't played yet this season still has games.
+        /// The query for every per season row of one season and game type, narrowed by more clauses like a franchise.
         /// </summary>
-        private static KeyValuePair<string, string>[] GetRecentGameParameters(int playerId)
+        private static KeyValuePair<string, string>[] GetSeasonParameters(int season, int gameType,
+            params string[] clauses)
         {
-            return new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "true"),
-                new KeyValuePair<string, string>("limit", RecentGameCount.ToString()),
-                new KeyValuePair<string, string>("sort",
-                    "[{\"property\":\"gameDate\",\"direction\":\"DESC\"},{\"property\":\"gameId\",\"direction\":\"DESC\"}]"),
-                new KeyValuePair<string, string>("cayenneExp", $"playerId={playerId} and seasonId>={GetPreviousSeason()}")
-            };
+            return GetReportParameters(false, false,
+                StatsApiFilter.Build([$"gameTypeId={gameType}", ..StatsApiFilter.Seasons(season), ..clauses]));
         }
 
         /// <summary>
-        /// The query for one leaderboard of a season, like the top skaters by hits.
+        /// A player's names from api-web's player landing, which the stats API's rows are looked for by: the full name,
+        /// then the last name alone. Null when the call fails.
+        /// </summary>
+        private async Task<List<string>?> GetPlayerNamesAsync(int playerId, CancellationToken cancellationToken)
+        {
+            var path = $"player/{playerId}/landing";
+            try
+            {
+                var response = await _nhlApiClient.GetAsync(path, "", cancellationToken);
+                if ((int)response.StatusCode is < 200 or >= 300)
+                {
+                    _logger.LogWarning("NHL API returned {StatusCode} for {Path}", (int)response.StatusCode, path);
+                    return null;
+                }
+                var landing = JsonNode.Parse(response.Content);
+                var firstName = landing?["firstName"]?["default"]?.GetValue<string>().Trim();
+                var lastName = landing?["lastName"]?["default"]?.GetValue<string>().Trim();
+                if (string.IsNullOrEmpty(lastName))
+                {
+                    return null;
+                }
+                return new[] {string.IsNullOrEmpty(firstName) ? lastName : firstName + " " + lastName, lastName}
+                    .Distinct()
+                    .ToList();
+            }
+            catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException or
+                                           InvalidOperationException) && !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogError(ex, "Failed to read the NHL player landing {Path}", path);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// A player's per season rows of one game type, over their whole career, found by name and kept by ID. Rows
+        /// don't say which game type they are, so the regular season and the playoffs are asked for separately. Null
+        /// when the call fails.
+        /// </summary>
+        private async Task<List<JsonObject>?> GetPlayerSeasonsAsync(string report, int playerId, int gameType,
+            string nameFilter, CancellationToken cancellationToken)
+        {
+            var filter = StatsApiFilter.Build([
+                $"gameTypeId={gameType}", ..StatsApiFilter.Seasons(StatsApiFilter.FirstSeason, GetCurrentSeason()),
+                nameFilter
+            ]);
+            var rows = await _nhlStatsApiClient.GetAllReportRowsAsync(report, GetReportParameters(false, false, filter),
+                PlayerSeasonSort, cancellationToken);
+            return rows?.Where(row => GetLongValue(row["playerId"]) == playerId).ToList();
+        }
+
+        /// <summary>The order a player's per season rows are paged in.</summary>
+        private static readonly string[] PlayerSeasonSort = {"playerId", "seasonId"};
+
+        /// <summary>The newest games first. The stats API can't sort by date, and wants an ID last.</summary>
+        private const string RecentGameSort =
+            "[{\"property\":\"gameId\",\"direction\":\"DESC\"},{\"property\":\"playerId\",\"direction\":\"ASC\"}]";
+
+        /// <summary>
+        /// A player's games of this season and the one before it, newest first, so a player who hasn't played yet this
+        /// season still has games: the latest PageSize rows of each game type found by name (other players with the
+        /// same name share them), kept by ID. The stats API wants one game type per query, so the regular season and
+        /// the playoffs are merged here, by date. Null when a call fails.
+        /// </summary>
+        private async Task<List<JsonObject>?> GetRecentGamesAsync(string report, int playerId, string nameFilter,
+            CancellationToken cancellationToken)
+        {
+            var gameTypeTasks = new[] {2, 3}.Select(gameType =>
+            {
+                var filter = StatsApiFilter.Build([
+                    $"gameTypeId={gameType}", ..StatsApiFilter.Seasons(GetPreviousSeason(), GetCurrentSeason()),
+                    nameFilter
+                ]);
+                return _nhlStatsApiClient.GetReportAsync(report,
+                [
+                    ..GetReportParameters(false, true, filter),
+                    new("sort", RecentGameSort),
+                    new("limit", NhlStatsApiClient.PageSize.ToString(CultureInfo.InvariantCulture))
+                ], cancellationToken);
+            }).ToList();
+            await Task.WhenAll(gameTypeTasks);
+            if (gameTypeTasks.Any(task => task.Result == null))
+            {
+                return null;
+            }
+
+            var games = gameTypeTasks.SelectMany(task => task.Result!)
+                .Where(row => GetLongValue(row["playerId"]) == playerId)
+                .ToList();
+            games.Sort((gameA, gameB) =>
+            {
+                var byDate = string.CompareOrdinal(GetStringValue(gameB["gameDate"]), GetStringValue(gameA["gameDate"]));
+                return byDate != 0
+                    ? byDate
+                    : (GetLongValue(gameB["gameId"]) ?? 0).CompareTo(GetLongValue(gameA["gameId"]) ?? 0);
+            });
+            return games;
+        }
+
+        /// <summary>
+        /// A team's franchise ID, from the stats API's team report, which lists every team, past ones too. The stats API
+        /// filters by franchise, not team. FranchiseId is null for an unknown team, and Succeeded is false when the call
+        /// failed.
+        /// </summary>
+        private async Task<(bool Succeeded, long? FranchiseId)> GetFranchiseIdAsync(int teamId,
+            CancellationToken cancellationToken)
+        {
+            var teams = await _nhlStatsApiClient.GetReportAsync("team", [], cancellationToken);
+            if (teams == null)
+            {
+                return (false, null);
+            }
+            var team = teams.FirstOrDefault(row => GetLongValue(row["id"]) == teamId);
+            return (true, team == null ? null : GetLongValue(team["franchiseId"]));
+        }
+
+        /// <summary>
+        /// The query for one leaderboard of a season, like the top skaters by hits. The stats API wants a sort that ends
+        /// on an ID, so ties are in player ID order.
         /// </summary>
         private static KeyValuePair<string, string>[] GetLeaderParameters(int season, int gameType, int limit, string field)
         {
-            return new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("limit", limit.ToString()),
-                new KeyValuePair<string, string>("sort", "[{\"property\":\"" + field + "\",\"direction\":\"DESC\"}]"),
-                new KeyValuePair<string, string>("cayenneExp", $"seasonId={season} and gameTypeId={gameType}")
-            };
-        }
-
-        /// <summary>
-        /// The query for some players' rows of one season and game type.
-        /// </summary>
-        private static KeyValuePair<string, string>[] GetSeasonPlayerParameters(int season, int gameType,
-            List<long> playerIds)
-        {
-            return new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("limit", "-1"),
-                new KeyValuePair<string, string>("cayenneExp",
-                    $"seasonId={season} and gameTypeId={gameType} and playerId in ({string.Join(",", playerIds)})")
-            };
+            return
+            [
+                ..GetSeasonParameters(season, gameType),
+                new("limit", limit.ToString(CultureInfo.InvariantCulture)),
+                new("sort", "[{\"property\":\"" + field + "\",\"direction\":\"DESC\"}," +
+                            "{\"property\":\"playerId\",\"direction\":\"ASC\"}]")
+            ];
         }
 
         /// <summary>
@@ -881,13 +1000,11 @@ namespace HokMob.App.Controllers
         /// </summary>
         private static KeyValuePair<string, string>[] GetDraftParameters(int year, int round)
         {
-            return new[]
-            {
-                new KeyValuePair<string, string>("isAggregate", "true"),
-                new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("limit", "-1"),
-                new KeyValuePair<string, string>("cayenneExp", $"draftYear={year} and draftRound={round} and gameTypeId=2")
-            };
+            // The stats API wants a range of seasons with a draft filter, so it's every season
+            return GetReportParameters(true, false, StatsApiFilter.Build([
+                $"draftRound={round}", $"draftYear={year}", "gameTypeId=2",
+                ..StatsApiFilter.Seasons(StatsApiFilter.FirstSeason, GetCurrentSeason())
+            ]));
         }
 
         /// <summary>
@@ -921,36 +1038,62 @@ namespace HokMob.App.Controllers
         }
 
         /// <summary>
-        /// Adds the game type and the final score to a player's recent games, with one team/summary call for all of
-        /// them (see TeamGameScores). The games keep their other stats when that call fails.
+        /// Adds the game type and the final score to a player's recent games, from api-web's season schedule of each of
+        /// the player's teams (see ScheduleGameScores), usually one call. The stats API no longer filters by game ID, and
+        /// its game report only answers a lookup of one game. A game whose schedule call fails keeps its other stats.
         /// </summary>
         private async Task AddGameScores(List<JsonObject> games, CancellationToken cancellationToken)
         {
-            var gameIds = new List<long>();
+            var schedulePaths = new HashSet<string>();
             foreach (var game in games)
             {
                 var gameId = GetLongValue(game["gameId"]);
-                if (gameId.HasValue)
+                if (!gameId.HasValue)
                 {
-                    gameIds.Add(gameId.Value);
-                    // Per game rows have no game type, but the 5th and 6th digit of a game ID hold it (2025030416).
-                    game["gameType"] = JsonValue.Create((int)(gameId.Value / 10000 % 100));
+                    continue;
+                }
+                // Per game rows have no game type, but the 5th and 6th digit of a game ID hold it (2025030416), and its
+                // first four the year the season starts in.
+                game["gameType"] = JsonValue.Create((int)(gameId.Value / 10000 % 100));
+                var startYear = gameId.Value / 1000000;
+                if (GetStringValue(game["teamAbbrev"]) is {Length: 3} abbrev && abbrev.All(char.IsAsciiLetterUpper))
+                {
+                    schedulePaths.Add($"club-schedule-season/{abbrev}/{startYear}{startYear + 1}");
                 }
             }
-            if (gameIds.Count == 0)
-            {
-                return;
-            }
 
-            // The game report would give the scores directly, but since 2026-12 it only answers a lookup of one game.
-            var teamGames = await _nhlStatsApiClient.GetReportAsync("team/summary", new[]
+            var schedules = await Task.WhenAll(schedulePaths.Select(path => GetScheduleAsync(path, cancellationToken)));
+            ScheduleGameScores.AddScores(games, schedules);
+        }
+
+        /// <summary>
+        /// An api-web schedule's body, or null when the call fails.
+        /// </summary>
+        private async Task<string?> GetScheduleAsync(string path, CancellationToken cancellationToken)
+        {
+            try
             {
-                new KeyValuePair<string, string>("isAggregate", "false"),
-                new KeyValuePair<string, string>("isGame", "true"),
-                new KeyValuePair<string, string>("limit", (gameIds.Count * 2).ToString(CultureInfo.InvariantCulture)),
-                new KeyValuePair<string, string>("cayenneExp", $"gameId in ({string.Join(",", gameIds)})")
-            }, cancellationToken);
-            TeamGameScores.AddScores(games, teamGames);
+                var response = await _nhlApiClient.GetAsync(path, "", cancellationToken);
+                if ((int)response.StatusCode is >= 200 and < 300)
+                {
+                    return response.Content;
+                }
+                _logger.LogWarning("NHL API returned {StatusCode} for {Path}", (int)response.StatusCode, path);
+            }
+            catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException) &&
+                                       !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogError(ex, "Failed to read the NHL schedule {Path}", path);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Reads a string field, or null when it's missing or isn't a string.
+        /// </summary>
+        private static string? GetStringValue(JsonNode? node)
+        {
+            return node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
         }
 
         /// <summary>
@@ -1017,10 +1160,18 @@ namespace HokMob.App.Controllers
         /// </summary>
         private static int GetPreviousSeason()
         {
+            return GetCurrentSeason() - 10001;
+        }
+
+        /// <summary>
+        /// The current season, like 20262027 from September 2026 to August 2027: the end of a player's career range.
+        /// </summary>
+        private static int GetCurrentSeason()
+        {
             var today = DateTime.UtcNow;
             // A season is named after the year it starts in, and its first games are played in September.
             var startYear = today.Month >= 9 ? today.Year : today.Year - 1;
-            return (startYear - 1) * 10000 + startYear;
+            return startYear * 10000 + startYear + 1;
         }
 
         /// <summary>

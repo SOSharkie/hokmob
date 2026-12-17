@@ -3,11 +3,11 @@ using HokMob.App.Services;
 
 namespace HokMob.App.Tests
 {
-    public class TeamGameScoresTests
+    public class ScheduleGameScoresTests
     {
         private static List<JsonObject> RecentGames() => Fixtures.ReadRows("skater-summary-games-8478402.json");
 
-        private static List<JsonObject> TeamGames() => Fixtures.ReadRows("team-summary-games-8478402.json");
+        private static string Schedule() => Fixtures.Read("club-schedule-season-EDM-20262027.json");
 
         private static JsonObject Game(List<JsonObject> games, long gameId) =>
             games.Single(game => (long)game["gameId"]! == gameId);
@@ -20,7 +20,7 @@ namespace HokMob.App.Tests
         {
             var games = RecentGames();
 
-            TeamGameScores.AddScores(games, TeamGames());
+            ScheduleGameScores.AddScores(games, [Schedule()]);
 
             Assert.Equal(10, games.Count);
             Assert.All(games, game => Assert.NotNull(game["homeScore"]));
@@ -28,16 +28,7 @@ namespace HokMob.App.Tests
             Assert.Equal((4, 22, 2, 5), Score(Game(games, 2026020326)));
             // EDM 4 @ CAR 7
             Assert.Equal((12, 22, 7, 4), Score(Game(games, 2026020359)));
-        }
-
-        [Fact]
-        public void AddScores_MatchesTheGameReportForAnOvertimeGame()
-        {
-            var games = RecentGames();
-
-            TeamGameScores.AddScores(games, TeamGames());
-
-            // The game report: homeTeamId 55, visitingTeamId 22, homeScore 2, visitingScore 3
+            // EDM 3 @ SEA 2 in overtime
             Assert.Equal((55, 22, 2, 3), Score(Game(games, 2026020427)));
         }
 
@@ -46,11 +37,11 @@ namespace HokMob.App.Tests
         {
             var games = RecentGames();
 
-            TeamGameScores.AddScores(games, TeamGames());
+            ScheduleGameScores.AddScores(games, [Schedule()]);
 
-            // team/summary has 4-4 with STL's winsInShootout 1; the game report has homeScore 5, visitingScore 4
+            // EDM @ STL, won 5-4 by STL in the shootout
             Assert.Equal((19, 22, 5, 4), Score(Game(games, 2026020375)));
-            // BUF @ EDM, 2-2, won by EDM at home in the shootout
+            // BUF @ EDM, won 3-2 by EDM at home in the shootout
             Assert.Equal((22, 7, 3, 2), Score(Game(games, 2026020441)));
         }
 
@@ -59,33 +50,37 @@ namespace HokMob.App.Tests
         {
             var games = RecentGames();
 
-            TeamGameScores.AddScores(games, null);
+            ScheduleGameScores.AddScores(games, [null, "not json", "{}"]);
 
             Assert.All(games, game => Assert.False(game.ContainsKey("homeScore")));
             Assert.Equal(RecentGames().Select(game => game.ToJsonString()), games.Select(game => game.ToJsonString()));
         }
 
         [Fact]
-        public void AddScores_SkipsAGameWithOnlyOneTeamsRow()
+        public void AddScores_SkipsAGameWithoutAScore()
         {
-            var games = RecentGames();
-            var teamGames = TeamGames()
-                .Where(row => !((long)row["gameId"]! == 2026020456 && (string)row["homeRoad"]! == "R")).ToList();
+            // The schedule's next game hasn't been played, so it has no score
+            var future = new JsonObject {["gameId"] = 2026020557};
+            var games = new List<JsonObject> {future, Game(RecentGames(), 2026020456)};
 
-            TeamGameScores.AddScores(games, teamGames);
+            ScheduleGameScores.AddScores(games, [Schedule()]);
 
-            Assert.False(Game(games, 2026020456).ContainsKey("homeScore"));
-            Assert.True(Game(games, 2026020441).ContainsKey("homeScore"));
+            Assert.False(future.ContainsKey("homeScore"));
+            Assert.Equal((22, 15, 4, 2), Score(games[1]));
         }
 
         [Fact]
-        public void AddScores_DoesNothingWithoutRows()
+        public void AddScores_SkipsAGameThatIsNotInTheSchedules()
         {
             var games = RecentGames();
+            var schedule = JsonNode.Parse(Schedule())!;
+            var scheduledGames = schedule["games"]!.AsArray();
+            scheduledGames.Remove(scheduledGames.Single(game => (long)game!["id"]! == 2026020456));
 
-            TeamGameScores.AddScores(games, new List<JsonObject>());
+            ScheduleGameScores.AddScores(games, [schedule.ToJsonString()]);
 
-            Assert.All(games, game => Assert.False(game.ContainsKey("homeScore")));
+            Assert.False(Game(games, 2026020456).ContainsKey("homeScore"));
+            Assert.True(Game(games, 2026020441).ContainsKey("homeScore"));
         }
     }
 }

@@ -83,9 +83,13 @@ function checkScores(history) {
 }
 
 async function checkTopScorers(history) {
-  const sort = encodeURIComponent(JSON.stringify([{property: 'points', direction: 'DESC'}]));
-  const filter = encodeURIComponent(`seasonId=${history.season} and gameTypeId=${history.gameType}`);
-  const response = await fetch(`${statsUrl}skater/summary?isAggregate=false&isGame=false&limit=5&sort=${sort}` +
+  // The stats API wants a sort that ends on an ID, the season as a range and its clauses in order (see "Query rules"
+  // in docs/nhl-api.md)
+  const sort = encodeURIComponent(JSON.stringify([{property: 'points', direction: 'DESC'},
+    {property: 'playerId', direction: 'ASC'}]));
+  const filter = encodeURIComponent(`gameTypeId=${history.gameType} and seasonId<=${history.season} and ` +
+      `seasonId>=${history.season}`);
+  const response = await fetch(`${statsUrl}skater/summary?isAggregate=false&isGame=false&start=0&limit=5&sort=${sort}` +
       `&cayenneExp=${filter}`, {signal: AbortSignal.timeout(60000)});
   if (!response.ok) {
     fail(`top scorers: the stats API answered HTTP ${response.status}`);

@@ -20,7 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const {getAllRows} = require('./stats-api-pages');
+const {getAllRows, cayenneExp, seasonRange} = require('./stats-api-pages');
 const {getSeasonGames, finalGameState} = require('./nhl-season-games');
 
 const statsUrl = 'https://api.nhle.com/stats/rest/en/';
@@ -57,7 +57,12 @@ async function statsPage(url) {
         if (!Array.isArray(json.data)) throw new Error(json.message ?? 'no data');
         return json;
       }
+      if (response.status === 400) {
+        // A query the stats API doesn't allow, like "Unsupported request (SEASON)": asking again won't help
+        throw Object.assign(new Error(`HTTP 400 ${(await response.text()).slice(0, 200)} (${url})`), {fatal: true});
+      }
     } catch (error) {
+      if (error.fatal) throw error;
       if (attempt === 9) throw error;
     }
     await sleep(15000);
@@ -66,8 +71,8 @@ async function statsPage(url) {
 }
 
 /** Every row of a stats API report for a cayenne expression, in the given unique order. */
-function statsRows(report, cayenneExp, sortFields) {
-  const url = `${statsUrl}${report}?isAggregate=false&isGame=false&cayenneExp=${encodeURIComponent(cayenneExp)}`;
+function statsRows(report, expression, sortFields) {
+  const url = `${statsUrl}${report}?isAggregate=false&isGame=false&cayenneExp=${encodeURIComponent(expression)}`;
   return getAllRows(url, sortFields, statsPage);
 }
 
@@ -163,7 +168,7 @@ async function main() {
     process.exit(1);
   }
   const started = Date.now();
-  const skaters = await statsRows('skater/summary', `seasonId=${season} and gameTypeId=2`, ['playerId']);
+  const skaters = await statsRows('skater/summary', cayenneExp('gameTypeId=2', seasonRange(season)), ['playerId']);
   const playerIds = [...new Set(skaters.map(row => row.playerId))].sort((a, b) => a - b);
   const throughDate = partial ? await lastFinalGameDate() : undefined;
   console.log(`${season}: ${playerIds.length} skaters${throughDate ? `, through ${throughDate}` : ''}`);

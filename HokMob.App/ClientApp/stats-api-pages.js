@@ -2,6 +2,8 @@
 // (build-season-data.js, build-play-by-play.js). Since 2026-11 the stats API returns at most 100 rows per request,
 // whatever the limit, while its total still counts every row; without a sort each request returns a different 100.
 // A query still sees 10,000 rows at most (rowCap), so a bigger one has to be split.
+// Since 2026-12 it only answers the queries NHL.com's stats pages send (see "Query rules" in docs/nhl-api.md): build
+// filters with cayenneExp and seasonRange, and give every query isAggregate and isGame.
 // The backend does the same in NhlStatsApiClient.GetAllReportRowsAsync. See "Stats API" in docs/nhl-api.md.
 
 /** The most rows the stats API returns per request. */
@@ -23,6 +25,24 @@ const maxReads = 3;
 const minIntervalMs = 250;
 
 let nextRequestAt = 0;
+
+/**
+ * A cayenneExp from its clauses, in the order the stats API requires: sorted by their text (franchiseId, gameDate,
+ * gameTypeId, seasonId, skaterFullName), or it answers 400 "Unsupported request (CANONICAL_ORDER)".
+ *
+ * @param {...(string|string[])} clauses Like 'gameTypeId=2' and seasonRange(20262027).
+ */
+function cayenneExp(...clauses) {
+  return clauses.flat().sort().join(' and ');
+}
+
+/**
+ * The clauses of a range of seasons, one season by default. The stats API rejects seasonId=20262027 (400
+ * "Unsupported request (SEASON)"), and a season can't be combined with a gameDate range.
+ */
+function seasonRange(from, to = from) {
+  return [`seasonId<=${to}`, `seasonId>=${from}`];
+}
 
 /** Waits for the next free slot, so the page requests start at most every minIntervalMs. */
 async function pace() {
@@ -85,4 +105,4 @@ async function getAllRows(url, sortFields, fetchPage) {
   throw Object.assign(new Error(`${problem} (${url})`), {fatal: true});
 }
 
-module.exports = {getAllRows, pageSize, rowCap};
+module.exports = {getAllRows, cayenneExp, seasonRange, pageSize, rowCap};

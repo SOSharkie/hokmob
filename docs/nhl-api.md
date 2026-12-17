@@ -125,40 +125,68 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
 
 - **Shape:** `{ data: [...], total }`; a bad query returns `{ message }`. Names are plain strings (no `.default`),
   percentages are 0–1, times are in seconds, and rows have no headshots or logos.
-- **Rejected filters:** a filter a report doesn't allow is HTTP 400 `{"message":"Invalid filter"}` (with
-  `cache-control: no-store`, so Cloudflare doesn't cache it). `NhlStatsApiClient` logs a warning the first time for
-  each report and filter, and at debug level after that, so a report that stops allowing a filter shows up in the
-  logs. The `game` report did in 2026-12 (see its row below).
-- **Parameters:** `cayenneExp` is the filter and is required for the skater and goalie reports (`and`, `=`, `>=`,
-  `in (a,b)`, `likeIgnoreCase "mac%"`). `isAggregate=true` sums everything into one row; `isGame=true` gives one row
-  per game. `sort` takes a JSON array like `[{"property":"gameDate","direction":"DESC"}]`. URL-encode the spaces in
+- **Rejected queries:** a filter a report doesn't allow is HTTP 400 `{"message":"Invalid filter"}`, and since
+  2026-12-17 a query that breaks one of the query rules below is HTTP 400 `{"message":"Unsupported request (RULE)"}`
+  (both with `cache-control: no-store`, so Cloudflare doesn't cache them). `NhlStatsApiClient` logs a warning with the
+  message the first time for each report and filter, and at debug level after that, so a report that stops allowing
+  a query shows up in the logs. The data scripts stop at a 400, with its message, instead of retrying it.
+- **Parameters:** `cayenneExp` is the filter (`and`, `=`, `<=`, `>=`, `likeIgnoreCase "%mac%"`). `isAggregate=true`
+  sums everything into one row; `isGame=true` gives one row per game. `sort` takes a JSON array like
+  `[{"property":"points","direction":"DESC"},{"property":"playerId","direction":"ASC"}]`. URL-encode the spaces in
   `cayenneExp` as `%20`.
-- **At most 100 rows per request** (since 2026-11): `limit=-1`, or any limit over 100, returns the first 100 rows,
-  while `total` still counts them all. Until then `limit=-1` returned every row. For more, page
-  with `start=0,100,200,…` and `limit=100`, sorted by fields that are unique per row (a team's game rows by `gameId`
-  then `teamId`); without a sort each request returns a different 100. `NhlStatsApiClient.GetAllReportRowsAsync`
-  does this, 6 pages at a time, and reads the report again if `total` changes between pages; the data scripts use
-  `ClientApp/stats-api-pages.js`, which does the same one page at a time, at most 4 a second (see the rate limit under
-  [History data](#history-data)). `GetReportAsync` logs a
-  warning when a `limit=-1` query gets fewer rows than `total`.
+- **At most 100 rows per request** (since 2026-11): any limit over 100 returned the first 100 rows, while `total`
+  still counted them all, and since 2026-12-17 `limit=-1` is rejected. Until 2026-11 `limit=-1` returned every row.
+  For more, page with `start=0,100,200,…` and `limit=100`, sorted by fields that are unique per row (a team's game
+  rows by `gameId` then `teamId`). `NhlStatsApiClient.GetAllReportRowsAsync` does this, 6 pages at a time, and reads
+  the report again if `total` changes between pages; the data scripts use `ClientApp/stats-api-pages.js`, which does
+  the same one page at a time, at most 4 a second (see the rate limit under [History data](#history-data)).
+
+### Query rules
+
+Since 2026-12-17 the stats API only answers the queries NHL.com's stats pages send, and answers 400
+`Unsupported request (RULE)` to any other, where the rule says what's wrong. Found by trying them on that day; the
+`season`, `team` and `franchise` reports aren't checked. `StatsApiFilter` (backend) and `cayenneExp` / `seasonRange`
+in `stats-api-pages.js` (scripts) build filters that follow them, and the backend tests' `StatsApiRules` checks every
+endpoint's queries against them.
+
+| Rule | What it wants |
+|---|---|
+| `PARAM` | `isAggregate`, `isGame`, `sort`, `start`, `limit` and `cayenneExp` in every query |
+| `PAGINATION` | `limit` from 1 to 100 (not `-1`), and `start` a multiple of it |
+| `SORT` | A sort that ends on an ID (`playerId`, `teamId`, `gameId`, `seasonId`), like `-points` then `playerId`, or `gameId` then `playerId`. A field alone (`-shots`), or `gameDate`, is rejected, so per game rows can't be sorted by date: sort by `gameId` |
+| `CANONICAL_ORDER` | The clauses sorted by their text: `draftRound`, `draftYear`, `franchiseId`, `gameDate<=`, `gameDate>=`, `gameTypeId`, `goalieFullName`, `positionCode`, `seasonId<=`, `seasonId>=`, `skaterFullName` |
+| `GAME_TYPE` | One `gameTypeId=2` or `=3` in every query, so the regular season and the playoffs are asked for separately |
+| `SEASON` | A season as a range, `seasonId<=20262027 and seasonId>=20262027`, even for one; `seasonId=20262027` is rejected |
+| `SEASON_AND_DATE`, `GAME_DATE` | Either a season range or a date range (`gameDate<="2026-12-14 23:59:59" and gameDate>="2026-12-01"`, the end with a time), not both |
+| `TEAM` | `franchiseId=<id>` instead of `teamId`. A franchise has one team in a season, and the `team` report gives each team's `franchiseId` (Utah 59 and 68 are franchise 40, Arizona 53 is 28) |
+| `GAME_OR_PLAYER_ID` | No `playerId`, `gameId` or `in (…)` filter at all. One player is found by name (NHL.com's player search), `skaterFullName likeIgnoreCase "%Connor McDavid%"` or `goalieFullName`, and kept by `playerId`, since the name can match another player (there are two Elias Petterssons); an exact `skaterFullName="…"` is rejected (`VALUE`) |
+| `MISSING_RANGE` | A season range with a draft filter (`draftRound`, `draftYear`) too |
+| `FACT_FILTER` | Only stat filters in `factCayenneExp` (`gamesPlayed>=1`), not `playerId` |
 - **At most 10,000 rows per query**, even page by page: a query with more says its `total` is 10,000 and pages
   stop there, without an error. Split it (by team, or by dates). The backend and the scripts fail on a query that
   reaches it.
 - **Per-season rows** (`isAggregate=false&isGame=false`): NHL seasons only, and a traded season is one combined row
   with `teamAbbrevs` like `"CGY,VAN"`. Rows have no `gameTypeId`, so query the regular season and the playoffs
   separately.
-- **Per-game rows** (`isGame=true`): newest first when sorted by `gameDate` then `gameId`. They have no `gameTypeId`
-  (read it from the game ID: `2025030414` → `03`) and no score. `team/summary` with `isGame=true&cayenneExp=gameId in
-  (…)` gives the scores of a list of games in one request, two rows a game (`teamId`, `homeRoad` `H` or `R`,
-  `goalsFor`, `goalsAgainst`), which `TeamGameScores` turns into `homeTeamId`, `visitingTeamId`, `homeScore` and
-  `visitingScore`. A shootout's goals aren't in `goalsFor` (4 and 4), so the row with `winsInShootout: 1` gets one
-  more, as in the final score (5-4). The `game` report gave the scores until 2026-12. Checked field by field against a boxscore (game `2025030414`): every stat matches, saves
-  by strength included, and both sources give the same HokMob rating.
+- **Per-game rows** (`isGame=true`): newest first when sorted by `gameId` descending (the stats API won't sort by
+  `gameDate`; a rescheduled game's ID is out of date order, so the backend sorts a player's games by date itself).
+  They have no `gameTypeId` (read it from the game ID: `2025030414` → `03`) and no score. A player's recent games get
+  their scores from api-web's `club-schedule-season/{teamAbbrev}/{season}` of each team in their rows, usually one
+  request, which `ScheduleGameScores` turns into `homeTeamId`, `visitingTeamId`, `homeScore` and `visitingScore`; its
+  score is the final one, a shootout winner's goal included (5-4). The `game` report gave the scores until 2026-12,
+  and `team/summary` with `gameId in (…)` until 2026-12-17. Checked field by field against a boxscore (game
+  `2025030414`): every stat matches, saves by strength included, and both sources give the same HokMob rating.
+- **One player's rows** (`/api/nhl-stats/player/{id}`): by name, from api-web's player landing, and kept by
+  `playerId`. The full name finds every player tried (O'Reilly, Stützle, J.T. Miller, Ekman-Larsson); when it finds
+  no regular season, the last name alone is tried. The career is every season (`seasonId>=19171918`) paged by
+  `playerId` then `seasonId`; the recent games are the latest 100 rows of this season and the last, one query per
+  game type, merged by date. A skater page is about 14 stats API requests (it was 11).
 - **No preseason rows at all** (see the open items).
-- **Aggregate leaderboards:** any report sorted by one of its fields, e.g. `skater/realtime` by `hits` with
-  `cayenneExp=seasonId=20252026 and gameTypeId=2`.
-- **Some players' season rows:** `playerId in (...)` with the season and game type, e.g. a top 25's rows in one call
-  per report (`/api/nhl-stats/season-players` takes at most 25 IDs). Rows come back in no particular order.
+- **Aggregate leaderboards:** any report sorted by one of its fields, then `playerId`, e.g. `skater/realtime` by
+  `hits` with `cayenneExp=gameTypeId=2 and seasonId<=20252026 and seasonId>=20252026`.
+- **Some players' season rows:** with no `playerId` filter, `/api/nhl-stats/season-players` (a top 25, at most 25
+  IDs) reads every player's season rows, as below, and keeps the asked ones. Its reads are the same as
+  `/league-players`', so they share their cache. Rows come back in no particular order.
 - **Every player's season rows:** the season and game type alone, read page by page sorted by `playerId` (one row
   per player per season), give the whole league: 789 skaters and 79 goalies in 2026-27 through 26 games, about 1,000
   skaters in a full season. `/api/nhl-stats/league-players` reads `skater/summary`, `skater/realtime`,
@@ -167,8 +195,8 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
   70 for a full season, and merges them by `playerId` into columns (like `/team-games`), with `mostTeamGames` from
   `team/summary`. Cold, 2026-27 through 26 games took 3.4 seconds (1.6 with the first four reports) without a 429;
   the skater response is 134 KB (100 KB before the last three).
-- **A team's season rows:** `teamId=<id>` with the season and game type gives one row per player who played for the
-  team, counting only their games for it: Lukas Reichel's 2025-26 row for Boston has 10 games, though `teamAbbrevs`
+- **A team's season rows:** `franchiseId=<id>` (the team's franchise, see the query rules) with the season and game
+  type gives one row per player who played for the team, counting only their games for it: Lukas Reichel's 2025-26 row for Boston has 10 games, though `teamAbbrevs`
   still lists every team of his season (`"CHI,VAN,BOS"`). `skater/realtime` and `goalie/summary` take the same filter.
 
 | Report | Fields used |
@@ -188,7 +216,7 @@ every query (`NhlStatsController` with `NhlStatsApiClient`) and merges the repor
 | `team/summaryshooting` | 5v5 shot attempts: `satFor`, `satAgainst` (Corsi), `usatFor`, `usatAgainst` (Fenwick), and `shots5v5` (shots on goal) |
 | `team/powerplay`, `team/penaltykill` | `powerPlayGoalsFor`, `ppOpportunities`, `shGoalsAgainst`; `ppGoalsAgainst`, `timesShorthanded`, `shGoalsFor` |
 | `team/goalsforbystrength`, `team/goalsagainstbystrength` | `goalsFor5On5`, `goalsAgainst5On5`. A team that scored no goals has **no `goalsforbystrength` row** for that game (113 games in 2025-26), or, since 2026-11, a row with a null `gameId` and null counts |
-| `game` | `homeTeamId`, `visitingTeamId`, `homeScore`, `visitingScore`, `gameStateId`, `gameType`, `gameDate`, `easternStartTime`. **Since 2026-12 it only answers one game** (`cayenneExp=id=2026020001`): any other filter, or none, is HTTP 400 `{"message":"Invalid filter"}`, so a season's games come from api-web's schedule (see [History data](#history-data)), a player's recent game scores from `team/summary` (see per-game rows above) and the season dates from `season` (see [Season dates and playoff mode](#season-dates-and-playoff-mode)). Nothing in the app or the scripts uses it |
+| `game` | `homeTeamId`, `visitingTeamId`, `homeScore`, `visitingScore`, `gameStateId`, `gameType`, `gameDate`, `easternStartTime`. **Since 2026-12 it only answers one game** (`cayenneExp=id=2026020001`): any other filter, or none, is HTTP 400 `{"message":"Invalid filter"}`, so a season's games come from api-web's schedule (see [History data](#history-data)), a player's recent game scores from api-web's team schedules (see per-game rows above) and the season dates from `season` (see [Season dates and playoff mode](#season-dates-and-playoff-mode)). Nothing in the app or the scripts uses it |
 | `season` | `id`, `formattedSeasonId`, `preseasonStartdate`, `startDate`, `regularSeasonEndDate`, `endDate`, `numberOfGames`. The dates are the Eastern start time of the first preseason game, the first regular season game and the last regular season game, like `2023-09-23T00:05:00` (a game at 4:05 UTC), so their date part is the game day; `preseasonStartdate` is null without a preseason (2020-21). Still allows `sort`, `limit` and `id=` |
 
 ## Player search
@@ -285,7 +313,8 @@ it flood the NHL's APIs (which could get the server's address blocked) or spend 
 
 - **Per visitor limits** (`RateLimits`, ASP.NET Core's rate limiter): every `/api` request takes a token from the
   visitor's bucket (120 at once, 240 a minute), and the endpoints that fan out upstream or cost NST tokens
-  (`/api/nst/*`, and `/api/nhl-stats/player`, `league-players`, `team-games` and `draft`) also count against 30 a minute.
+  (`/api/nst/*`, and `/api/nhl-stats/player`, `season-players`, `league-players`, `team-games` and `draft`) also
+  count against 30 a minute.
   Past either the backend answers 429 with a `Retry-After`, which the services treat like any failed request. Static
   files aren't limited. A visitor is an IPv4 address or an IPv6 /64.
 - **The visitor's address** is the last value of `X-Forwarded-For`, which App Service's front end appends (anything a
@@ -1003,8 +1032,9 @@ file holds the rating's inputs, not ratings, so a formula change shows up on the
   100, sorted by `playerId` then `gameId`, by `stats-api-pages.js`, which the play-by-play
   script shares. It reads a query again when its `total` changes between pages, and fails when the rows don't add up
   to the total or repeat a key, or when a query reaches the 10,000 row cap. A regular season is about 47,000 skater
-  game rows, so the skater reports are asked for per team (`seasonId=20252026 and gameTypeId=2 and teamId=<id>`,
-  about 1,500 rows, 15 pages each), which also gives each row its team; the goalies (2,768 rows) are one query. A full
+  game rows, so the skater reports are asked for per team, by its franchise (`franchiseId=<id> and gameTypeId=2 and
+  seasonId<=20252026 and seasonId>=20252026`, about 1,500 rows, 15 pages each), which also gives each row its team;
+  the goalies (2,768 rows) are one query. A full
   season is about 3,400 pages, about 15 minutes.
 - **Rate limit:** the stats API answers 429 with `Retry-After: 60` to a burst: 50 requests at about 13 a second got
   one (2026-11), while 70 at 3 a second and 90 at one every 1.3 seconds didn't. So the script reads two queries at a

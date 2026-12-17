@@ -1,0 +1,1216 @@
+{
+  "previousSeason": 20252026,
+  "currentSeason": 20262027,
+  "clubTimezone": "America/Edmonton",
+  "clubUTCOffset": "-06:00",
+  "games": [
+    {
+      "id": 2026020326,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-11-15",
+      "venue": {
+        "default": "Xfinity Mobile Arena"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-11-16T00:30:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-05:00",
+      "venueTimezone": "US/Eastern",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 21
+        },
+        {
+          "id": 281,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "TVAS",
+          "sequenceNumber": 120
+        },
+        {
+          "id": 322,
+          "market": "H",
+          "countryCode": "US",
+          "network": "NBCSP",
+          "sequenceNumber": 402
+        }
+      ],
+      "awayTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "awaySplitSquad": false,
+        "score": 5
+      },
+      "homeTeam": {
+        "id": 4,
+        "commonName": {
+          "default": "Flyers"
+        },
+        "placeName": {
+          "default": "Philadelphia",
+          "fr": "Philadelphie"
+        },
+        "placeNameWithPreposition": {
+          "default": "Philadelphia",
+          "fr": "de Philadelphie"
+        },
+        "abbrev": "PHI",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/PHI_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PHI_dark.svg",
+        "homeSplitSquad": false,
+        "score": 2
+      },
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "REG"
+      },
+      "winningGoalie": {
+        "playerId": 8477465,
+        "firstInitial": {
+          "default": "T."
+        },
+        "lastName": {
+          "default": "Jarry"
+        }
+      },
+      "winningGoalScorer": {
+        "playerId": 8475786,
+        "firstInitial": {
+          "default": "Z."
+        },
+        "lastName": {
+          "default": "Hyman"
+        }
+      },
+      "threeMinRecap": "/video/edm-at-phi-recap-6408432776112",
+      "threeMinRecapFr": "/fr/video/edm-vs-phi-15-11-2026-resume-6408432686112",
+      "condensedGame": "/video/edm-at-phi-condensed-game-6408432088112",
+      "condensedGameFr": "/fr/video/match-condense-oilers-flyers-15-11-2026-6408432961112",
+      "gameCenterLink": "/gamecenter/edm-vs-phi/2026/11/15/2026020326"
+    },
+    {
+      "id": 2026020335,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-11-17",
+      "venue": {
+        "default": "Amerant Bank Arena"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-11-18T00:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-05:00",
+      "venueTimezone": "US/Eastern",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 107
+        },
+        {
+          "id": 281,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "TVAS",
+          "sequenceNumber": 120
+        },
+        {
+          "id": 521,
+          "market": "H",
+          "countryCode": "US",
+          "network": "SCRIPPS",
+          "sequenceNumber": 657
+        }
+      ],
+      "awayTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "awaySplitSquad": false,
+        "airlineLink": "",
+        "airlineDesc": "",
+        "hotelLink": "",
+        "hotelDesc": "",
+        "score": 5
+      },
+      "homeTeam": {
+        "id": 13,
+        "commonName": {
+          "default": "Panthers"
+        },
+        "placeName": {
+          "default": "Florida",
+          "fr": "Floride"
+        },
+        "placeNameWithPreposition": {
+          "default": "Florida",
+          "fr": "de la Floride"
+        },
+        "abbrev": "FLA",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/FLA_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/FLA_dark.svg",
+        "homeSplitSquad": false,
+        "airlineLink": "https://www.jetblue.com/",
+        "airlineDesc": "Fly with JetBlue",
+        "hotelLink": "",
+        "hotelDesc": "",
+        "score": 2
+      },
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "REG"
+      },
+      "winningGoalie": {
+        "playerId": 8482221,
+        "firstInitial": {
+          "default": "D."
+        },
+        "lastName": {
+          "default": "Levi"
+        }
+      },
+      "winningGoalScorer": {
+        "playerId": 8481617,
+        "firstInitial": {
+          "default": "V."
+        },
+        "lastName": {
+          "default": "Podkolzin"
+        }
+      },
+      "threeMinRecap": "/video/edm-at-fla-recap-6408528206112",
+      "threeMinRecapFr": "/fr/video/edm-vs-fla-17-11-2026-resume-6408527735112",
+      "condensedGame": "/video/edm-at-fla-condensed-game-6408527543112",
+      "condensedGameFr": "/fr/video/match-condense-oilers-panthers-17-11-2026-6408529099112",
+      "gameCenterLink": "/gamecenter/edm-vs-fla/2026/11/17/2026020335"
+    },
+    {
+      "id": 2026020349,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-11-19",
+      "venue": {
+        "default": "Benchmark International Arena"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-11-20T00:30:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-05:00",
+      "venueTimezone": "US/Eastern",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 329,
+          "market": "N",
+          "countryCode": "US",
+          "network": "ESPN+",
+          "sequenceNumber": 16
+        },
+        {
+          "id": 391,
+          "market": "N",
+          "countryCode": "US",
+          "network": "HULU",
+          "sequenceNumber": 17
+        },
+        {
+          "id": 574,
+          "market": "N",
+          "countryCode": "US",
+          "network": "Disney+",
+          "sequenceNumber": 21
+        },
+        {
+          "id": 289,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SNW",
+          "sequenceNumber": 34
+        }
+      ],
+      "awayTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "awaySplitSquad": false,
+        "score": 1
+      },
+      "homeTeam": {
+        "id": 14,
+        "commonName": {
+          "default": "Lightning"
+        },
+        "placeName": {
+          "default": "Tampa Bay"
+        },
+        "placeNameWithPreposition": {
+          "default": "Tampa Bay",
+          "fr": "de Tampa Bay"
+        },
+        "abbrev": "TBL",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/TBL_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg",
+        "homeSplitSquad": false,
+        "score": 3
+      },
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "REG"
+      },
+      "winningGoalie": {
+        "playerId": 8476883,
+        "firstInitial": {
+          "default": "A."
+        },
+        "lastName": {
+          "default": "Vasilevskiy",
+          "cs": "Vasilevskij",
+          "fi": "Vasilevski",
+          "sk": "Vasilevskij"
+        }
+      },
+      "winningGoalScorer": {
+        "playerId": 8481624,
+        "firstInitial": {
+          "default": "I."
+        },
+        "lastName": {
+          "default": "Mikheyev",
+          "cs": "Michejev",
+          "fi": "Mihejev",
+          "sk": "Michejev"
+        }
+      },
+      "threeMinRecap": "/video/edm-at-tbl-recap-6408634027112",
+      "threeMinRecapFr": "/fr/video/edm-vs-tbl-19-11-2026-resume-6408631887112",
+      "condensedGame": "/video/edm-at-tbl-condensed-game-6408633748112",
+      "gameCenterLink": "/gamecenter/edm-vs-tbl/2026/11/19/2026020349"
+    },
+    {
+      "id": 2026020359,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-11-21",
+      "venue": {
+        "default": "Lenovo Center"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-11-21T18:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-05:00",
+      "venueTimezone": "US/Eastern",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 21
+        },
+        {
+          "id": 324,
+          "market": "N",
+          "countryCode": "US",
+          "network": "NHLN",
+          "sequenceNumber": 35
+        },
+        {
+          "id": 754,
+          "market": "H",
+          "countryCode": "US",
+          "network": "HHN",
+          "sequenceNumber": 207
+        },
+        {
+          "id": 646,
+          "market": "H",
+          "countryCode": "US",
+          "network": "CARNHL",
+          "sequenceNumber": 434
+        }
+      ],
+      "awayTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "awaySplitSquad": false,
+        "score": 4
+      },
+      "homeTeam": {
+        "id": 12,
+        "commonName": {
+          "default": "Hurricanes"
+        },
+        "placeName": {
+          "default": "Carolina",
+          "fr": "Caroline"
+        },
+        "placeNameWithPreposition": {
+          "default": "Carolina",
+          "fr": "de la Caroline"
+        },
+        "abbrev": "CAR",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/CAR_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/CAR_dark.svg",
+        "homeSplitSquad": false,
+        "hotelLink": "https://cmchotels.com/hurricanes/",
+        "hotelDesc": "CMC Hotels",
+        "score": 7
+      },
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "REG"
+      },
+      "winningGoalie": {
+        "playerId": 8481611,
+        "firstInitial": {
+          "default": "P."
+        },
+        "lastName": {
+          "default": "Kochetkov",
+          "fi": "Kotshetkov"
+        }
+      },
+      "winningGoalScorer": {
+        "playerId": 8478427,
+        "firstInitial": {
+          "default": "S."
+        },
+        "lastName": {
+          "default": "Aho"
+        }
+      },
+      "threeMinRecap": "/video/edm-at-car-recap-6408709439112",
+      "threeMinRecapFr": "/fr/video/edm-vs-car-21-11-2026-resume-6408709550112",
+      "condensedGame": "/video/edm-at-car-condensed-game-6408709051112",
+      "gameCenterLink": "/gamecenter/edm-vs-car/2026/11/21/2026020359"
+    },
+    {
+      "id": 2026020375,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-11-22",
+      "venue": {
+        "default": "Enterprise Center"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-11-23T00:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-06:00",
+      "venueTimezone": "US/Central",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 289,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SNW",
+          "sequenceNumber": 34
+        },
+        {
+          "id": 284,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN1",
+          "sequenceNumber": 113
+        },
+        {
+          "id": 650,
+          "market": "H",
+          "countryCode": "US",
+          "network": "BN+",
+          "sequenceNumber": 203
+        },
+        {
+          "id": 649,
+          "market": "H",
+          "countryCode": "US",
+          "network": "STLNHL",
+          "sequenceNumber": 437
+        }
+      ],
+      "awayTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "awaySplitSquad": false,
+        "airlineLink": "",
+        "airlineDesc": "",
+        "hotelLink": "",
+        "hotelDesc": "",
+        "score": 4
+      },
+      "homeTeam": {
+        "id": 19,
+        "commonName": {
+          "default": "Blues"
+        },
+        "placeName": {
+          "default": "St. Louis"
+        },
+        "placeNameWithPreposition": {
+          "default": "St. Louis",
+          "fr": "de St. Louis"
+        },
+        "abbrev": "STL",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/STL_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/STL_dark.svg",
+        "homeSplitSquad": false,
+        "airlineLink": "",
+        "airlineDesc": "",
+        "hotelLink": "https://www.stlouisunionstation.com/hotel-packages",
+        "hotelDesc": "Stay at Union Station",
+        "score": 5
+      },
+      "periodDescriptor": {
+        "number": 5,
+        "periodType": "SO",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "SO"
+      },
+      "winningGoalie": {
+        "playerId": 8480981,
+        "firstInitial": {
+          "default": "J."
+        },
+        "lastName": {
+          "default": "Hofer"
+        }
+      },
+      "threeMinRecap": "/video/edm-at-stl-recap-6408751698112",
+      "threeMinRecapFr": "/fr/video/edm-vs-stl-22-11-2026-resume-6408749933112",
+      "condensedGame": "/video/edm-at-stl-condensed-game-6408751495112",
+      "gameCenterLink": "/gamecenter/edm-vs-stl/2026/11/22/2026020375"
+    },
+    {
+      "id": 2026020385,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-11-24",
+      "venue": {
+        "default": "Rogers Place"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-11-25T01:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-06:00",
+      "venueTimezone": "America/Edmonton",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 385,
+          "market": "N",
+          "countryCode": "US",
+          "network": "TNT",
+          "sequenceNumber": 11
+        },
+        {
+          "id": 578,
+          "market": "N",
+          "countryCode": "US",
+          "network": "HBO MAX",
+          "sequenceNumber": 19
+        },
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 107
+        },
+        {
+          "id": 281,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "TVAS",
+          "sequenceNumber": 120
+        }
+      ],
+      "awayTeam": {
+        "id": 54,
+        "commonName": {
+          "default": "Golden Knights"
+        },
+        "placeName": {
+          "default": "Vegas"
+        },
+        "placeNameWithPreposition": {
+          "default": "Vegas",
+          "fr": "de Vegas"
+        },
+        "abbrev": "VGK",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/VGK_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/VGK_dark.svg",
+        "awaySplitSquad": false,
+        "score": 5
+      },
+      "homeTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "homeSplitSquad": false,
+        "score": 3
+      },
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "REG"
+      },
+      "winningGoalie": {
+        "playerId": 8479394,
+        "firstInitial": {
+          "default": "C."
+        },
+        "lastName": {
+          "default": "Hart"
+        }
+      },
+      "winningGoalScorer": {
+        "playerId": 8478403,
+        "firstInitial": {
+          "default": "J."
+        },
+        "lastName": {
+          "default": "Eichel"
+        }
+      },
+      "threeMinRecap": "/video/vgk-at-edm-recap-6408853052112",
+      "threeMinRecapFr": "/fr/video/vgk-vs-edm-24-11-2026-resume-6408853748112",
+      "condensedGame": "/video/vgk-at-edm-condensed-game-6408853435112",
+      "condensedGameFr": "/fr/video/match-condense-knights-oilers-24-11-2026-6408852952112",
+      "gameCenterLink": "/gamecenter/vgk-vs-edm/2026/11/24/2026020385"
+    },
+    {
+      "id": 2026020414,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-11-27",
+      "venue": {
+        "default": "Rogers Place"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-11-28T01:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-06:00",
+      "venueTimezone": "America/Edmonton",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 107
+        },
+        {
+          "id": 652,
+          "market": "A",
+          "countryCode": "US",
+          "network": "Prime Video",
+          "sequenceNumber": 331
+        },
+        {
+          "id": 388,
+          "market": "A",
+          "countryCode": "US",
+          "network": "KONG",
+          "sequenceNumber": 654
+        }
+      ],
+      "awayTeam": {
+        "id": 55,
+        "commonName": {
+          "default": "Kraken"
+        },
+        "placeName": {
+          "default": "Seattle"
+        },
+        "placeNameWithPreposition": {
+          "default": "Seattle",
+          "fr": "de Seattle"
+        },
+        "abbrev": "SEA",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/SEA_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/SEA_dark.svg",
+        "awaySplitSquad": false,
+        "airlineLink": "https://www.alaskaair.com/?semid=Google%7C%7CSEMGenDSA%7C%7C&gclsrc=aw.ds&gad_source=1&gad_campaignid=660331606&gbraid=0AAAAAD_kHFupH8866Nh75IX24W5OQP7Tj&gclid=Cj0KCQjw-MDTBhCgARIsAKAkdlSNlbWYmerwmIIkyu0fgP7j-PbhNdH_6cMsgRLt_ZYJSghl1MWKEKUaAmIfEALw_wcB",
+        "airlineDesc": "The official airline of the Kraken",
+        "score": 4
+      },
+      "homeTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "homeSplitSquad": false,
+        "score": 2
+      },
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "REG"
+      },
+      "winningGoalie": {
+        "playerId": 8478916,
+        "firstInitial": {
+          "default": "J."
+        },
+        "lastName": {
+          "default": "Daccord"
+        }
+      },
+      "winningGoalScorer": {
+        "playerId": 8481554,
+        "firstInitial": {
+          "default": "K."
+        },
+        "lastName": {
+          "default": "Kakko"
+        }
+      },
+      "threeMinRecap": "/video/sea-at-edm-recap-6408977221112",
+      "threeMinRecapFr": "/fr/video/sea-vs-edm-27-11-2026-resume-6408977325112",
+      "condensedGame": "/video/sea-at-edm-condensed-game-6408975664112",
+      "gameCenterLink": "/gamecenter/sea-vs-edm/2026/11/27/2026020414"
+    },
+    {
+      "id": 2026020427,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-11-28",
+      "venue": {
+        "default": "Climate Pledge Arena"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-11-29T03:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-08:00",
+      "venueTimezone": "US/Pacific",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 107
+        },
+        {
+          "id": 281,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "TVAS",
+          "sequenceNumber": 120
+        },
+        {
+          "id": 652,
+          "market": "H",
+          "countryCode": "US",
+          "network": "Prime Video",
+          "sequenceNumber": 331
+        },
+        {
+          "id": 388,
+          "market": "H",
+          "countryCode": "US",
+          "network": "KONG",
+          "sequenceNumber": 654
+        }
+      ],
+      "awayTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "awaySplitSquad": false,
+        "airlineLink": "",
+        "airlineDesc": "",
+        "hotelLink": "",
+        "hotelDesc": "",
+        "score": 3
+      },
+      "homeTeam": {
+        "id": 55,
+        "commonName": {
+          "default": "Kraken"
+        },
+        "placeName": {
+          "default": "Seattle"
+        },
+        "placeNameWithPreposition": {
+          "default": "Seattle",
+          "fr": "de Seattle"
+        },
+        "abbrev": "SEA",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/SEA_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/SEA_dark.svg",
+        "homeSplitSquad": false,
+        "airlineLink": "https://www.alaskaair.com/?semid=Google%7C%7CSEMGenDSA%7C%7C&gclsrc=aw.ds&gad_source=1&gad_campaignid=660331606&gbraid=0AAAAAD_kHFupH8866Nh75IX24W5OQP7Tj&gclid=Cj0KCQjw-MDTBhCgARIsAKAkdlSNlbWYmerwmIIkyu0fgP7j-PbhNdH_6cMsgRLt_ZYJSghl1MWKEKUaAmIfEALw_wcB",
+        "airlineDesc": "The official airline of the Kraken",
+        "hotelLink": "https://stayinglevel.com/offers/seattle-climate-pledge-arena-fans/?utm_source=kraken-logo-schedule&utm_medium=logo&utm_campaign=level-cpa-kraken&utm_content=",
+        "hotelDesc": "Stay close to the action at Level",
+        "score": 2
+      },
+      "periodDescriptor": {
+        "number": 4,
+        "periodType": "OT",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "OT"
+      },
+      "winningGoalie": {
+        "playerId": 8482221,
+        "firstInitial": {
+          "default": "D."
+        },
+        "lastName": {
+          "default": "Levi"
+        }
+      },
+      "winningGoalScorer": {
+        "playerId": 8477934,
+        "firstInitial": {
+          "default": "L."
+        },
+        "lastName": {
+          "default": "Draisaitl"
+        }
+      },
+      "threeMinRecap": "/video/edm-at-sea-recap-6409000342112",
+      "threeMinRecapFr": "/fr/video/edm-vs-sea-28-11-2026-resume-6409000624112",
+      "condensedGame": "/video/edm-at-sea-condensed-game-6409002269112",
+      "condensedGameFr": "/fr/video/match-condense-oilers-kraken-28-11-2026-6409000819112",
+      "gameCenterLink": "/gamecenter/edm-vs-sea/2026/11/28/2026020427"
+    },
+    {
+      "id": 2026020441,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-12-01",
+      "venue": {
+        "default": "Rogers Place"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-12-02T01:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-06:00",
+      "venueTimezone": "America/Edmonton",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 21
+        },
+        {
+          "id": 284,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN1",
+          "sequenceNumber": 113
+        },
+        {
+          "id": 291,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "TVAS2",
+          "sequenceNumber": 121
+        },
+        {
+          "id": 28,
+          "market": "A",
+          "countryCode": "US",
+          "network": "MSG-B",
+          "sequenceNumber": 405
+        }
+      ],
+      "awayTeam": {
+        "id": 7,
+        "commonName": {
+          "default": "Sabres"
+        },
+        "placeName": {
+          "default": "Buffalo"
+        },
+        "placeNameWithPreposition": {
+          "default": "Buffalo",
+          "fr": "de Buffalo"
+        },
+        "abbrev": "BUF",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/BUF_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BUF_dark.svg",
+        "awaySplitSquad": false,
+        "score": 2
+      },
+      "homeTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "homeSplitSquad": false,
+        "score": 3
+      },
+      "periodDescriptor": {
+        "number": 5,
+        "periodType": "SO",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "SO"
+      },
+      "winningGoalie": {
+        "playerId": 8482221,
+        "firstInitial": {
+          "default": "D."
+        },
+        "lastName": {
+          "default": "Levi"
+        }
+      },
+      "threeMinRecap": "/video/buf-at-edm-recap-6409131006112",
+      "threeMinRecapFr": "/fr/video/buf-vs-edm-01-12-2026-resume-6409132359112",
+      "condensedGame": "/video/buf-at-edm-condensed-game-6409131291112",
+      "condensedGameFr": "/fr/video/match-condense-sabres-oilers-01-12-2026-6409131875112",
+      "gameCenterLink": "/gamecenter/buf-vs-edm/2026/12/01/2026020441"
+    },
+    {
+      "id": 2026020456,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-12-03",
+      "venue": {
+        "default": "Rogers Place"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-12-04T01:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-06:00",
+      "venueTimezone": "America/Edmonton",
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 107
+        },
+        {
+          "id": 291,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "TVAS2",
+          "sequenceNumber": 121
+        },
+        {
+          "id": 520,
+          "market": "A",
+          "countryCode": "US",
+          "network": "MNMT2",
+          "sequenceNumber": 431
+        }
+      ],
+      "awayTeam": {
+        "id": 15,
+        "commonName": {
+          "default": "Capitals"
+        },
+        "placeName": {
+          "default": "Washington"
+        },
+        "placeNameWithPreposition": {
+          "default": "Washington",
+          "fr": "de Washington"
+        },
+        "abbrev": "WSH",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/WSH_secondary_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/WSH_secondary_dark.svg",
+        "awaySplitSquad": false,
+        "airlineLink": "https://www.united.com/en/us?utm_source=washcaps_schedulepage&utm_medium=web_organic&utm_campaign=2627_washcaps&utm_content=united",
+        "airlineDesc": "Fly with United Airlines",
+        "score": 2
+      },
+      "homeTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "homeSplitSquad": false,
+        "score": 4
+      },
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "REG"
+      },
+      "winningGoalie": {
+        "playerId": 8482221,
+        "firstInitial": {
+          "default": "D."
+        },
+        "lastName": {
+          "default": "Levi"
+        }
+      },
+      "winningGoalScorer": {
+        "playerId": 8478402,
+        "firstInitial": {
+          "default": "C."
+        },
+        "lastName": {
+          "default": "McDavid"
+        }
+      },
+      "threeMinRecap": "/video/wsh-at-edm-recap-6409249962112",
+      "threeMinRecapFr": "/fr/video/wsh-vs-edm-03-12-2026-resume-6409249176112",
+      "condensedGame": "/video/wsh-at-edm-condensed-game-6409249552112",
+      "condensedGameFr": "/fr/video/match-condense-capitals-oilers-03-12-2026-6409249275112",
+      "gameCenterLink": "/gamecenter/wsh-vs-edm/2026/12/03/2026020456"
+    },
+    {
+      "id": 2026020557,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-12-17",
+      "venue": {
+        "default": "Rogers Place"
+      },
+      "neutralSite": false,
+      "startTimeUTC": "2026-12-18T01:00:00Z",
+      "easternUTCOffset": "-05:00",
+      "venueUTCOffset": "-06:00",
+      "venueTimezone": "America/Edmonton",
+      "gameState": "FUT",
+      "gameScheduleState": "OK",
+      "tvBroadcasts": [
+        {
+          "id": 284,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN1",
+          "sequenceNumber": 113
+        },
+        {
+          "id": 652,
+          "market": "A",
+          "countryCode": "US",
+          "network": "Prime Video",
+          "sequenceNumber": 331
+        }
+      ],
+      "awayTeam": {
+        "id": 25,
+        "commonName": {
+          "default": "Stars"
+        },
+        "placeName": {
+          "default": "Dallas"
+        },
+        "placeNameWithPreposition": {
+          "default": "Dallas",
+          "fr": "de Dallas"
+        },
+        "abbrev": "DAL",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/DAL_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/DAL_dark.svg",
+        "awaySplitSquad": false,
+        "promoLink": "",
+        "promoDesc": "",
+        "radioLink": "https://d2igy0yla8zi0u.cloudfront.net/DAL/20262027/DAL-radio.m3u8",
+        "airlineLink": "https://www.aa.com/homePage.do?c=SPNS%7CDSP%7CSTR%7C2026%7CSCH%7C_STARS_2026_SCHEDULE_PAGE",
+        "airlineDesc": "Book flights with American Airlines",
+        "hotelLink": "",
+        "hotelDesc": ""
+      },
+      "homeTeam": {
+        "id": 22,
+        "commonName": {
+          "default": "Oilers"
+        },
+        "placeName": {
+          "default": "Edmonton"
+        },
+        "placeNameWithPreposition": {
+          "default": "Edmonton",
+          "fr": "d'Edmonton"
+        },
+        "abbrev": "EDM",
+        "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+        "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+        "homeSplitSquad": false,
+        "promoLink": "",
+        "promoDesc": "",
+        "radioLink": "https://d2igy0yla8zi0u.cloudfront.net/EDM/20262027/EDM-radio.m3u8",
+        "airlineLink": "",
+        "airlineDesc": "",
+        "hotelLink": "",
+        "hotelDesc": ""
+      },
+      "periodDescriptor": {
+        "number": 1,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "ticketsLink": "https://www.ticketmaster.ca/event/11006513A63FA52D?brand=edmontonoilers&artistid=805943&wt.mc_id=NHL_TEAM_EDM_SCHEDULE_GM17&utm_source=NHL.com&utm_medium=client_PM&utm_campaign=NHL_TEAM_EDM&utm_content=SCHEDULE_GM17",
+      "ticketsLinkFr": "https://www.ticketmaster.ca/event/11006513A63FA52D?brand=edmontonoilers&artistid=805943&wt.mc_id=NHL_TEAM_EDM_SCHEDULE_GM17&utm_source=NHL.com&utm_medium=client_PM&utm_campaign=NHL_TEAM_EDM&utm_content=SCHEDULE_GM17",
+      "gameCenterLink": "/gamecenter/dal-vs-edm/2026/12/17/2026020557"
+    }
+  ]
+}

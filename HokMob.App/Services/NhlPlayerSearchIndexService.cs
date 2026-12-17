@@ -153,7 +153,8 @@ namespace HokMob.App.Services
             {
                 new KeyValuePair<string, string>("isAggregate", "false"),
                 new KeyValuePair<string, string>("isGame", "false"),
-                new KeyValuePair<string, string>("cayenneExp", $"seasonId={season} and gameTypeId=2")
+                new KeyValuePair<string, string>("cayenneExp",
+                    StatsApiFilter.Build(["gameTypeId=2", ..StatsApiFilter.Seasons((int)season)]))
             }, BioSort, cancellationToken);
         }
 
