@@ -92,7 +92,8 @@ A request to one of them is a regression.
   `players` (a season's rating leaders, best games and rating distribution, rated in the browser from a preloaded
   file; formerly `history`), `trends` (the five most interesting team and player trends of the season's last two weeks,
   from the same file, by `SeasonTrendsUtils`, and each team's three on its team page's trends tab; see "Trends page" in
-  `docs/nhl-api.md`), `header`,
+  `docs/nhl-api.md`), `tagging` (the unlisted `/tag/{gameId}` page for tagging zone entries, exits and retrievals from
+  a replay, and its `/tag` picker; see [`docs/tagging-page-plan.md`](docs/tagging-page-plan.md)), `header`,
   `footer`, `about`.
 - Path aliases: `@shared/*`, `@app/*`, `@home/*`, `@header/*`.
 

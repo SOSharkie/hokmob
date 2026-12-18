@@ -1,9 +1,11 @@
-<div class="app-container">
-  <app-header></app-header>
+<div class="app-container" [class.tagging-page]="isTaggingPage">
+  @if (!isTaggingPage) {
+    <app-header></app-header>
+  }
   <div class="routerOutlet">
     <router-outlet></router-outlet>
   </div>
-  <div class="mobile-menu" [class.hidden]="!isMobileMenuShown">
+  <div class="mobile-menu" [class.hidden]="!isMobileMenuShown" [class.removed]="isTaggingPage">
     <div id="games-item" class="menu-item" [ngClass]="{selected : isGamesSelected}" [routerLink]="['/']">
       <mat-icon svgIcon="lucide:calendar-days"></mat-icon>
       <span>Games</span>
@@ -25,5 +27,7 @@
       <span>Players</span>
     </div>
   </div>
-  <app-footer></app-footer>
+  @if (!isTaggingPage) {
+    <app-footer></app-footer>
+  }
 </div>

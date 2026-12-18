@@ -1,0 +1,77 @@
+<div class="tagging-page" [class.read-only]="readOnly">
+  @if (session && !isFocused) {
+    <button type="button" class="banner focus-banner" (click)="takeFocus()">Not receiving keys: click here</button>
+  }
+  @if (session && readOnly) {
+    <div class="banner read-only-banner" role="status">This game is open in another tab, so this one is read-only.</div>
+  }
+  @if (session && saveFailed) {
+    <div class="banner save-banner" role="alert">
+      <span>The browser can't save (storage is full).</span>
+      <button type="button" class="banner-action" (click)="exportTags()">Export the tags</button>
+    </div>
+  }
+
+  <header class="page-header">
+    <a class="back-link" routerLink="/tag" tabindex="-1">Games</a>
+    <h1 class="title">{{title}}</h1>
+    @if (session) {
+      <span class="actions">
+        <button type="button" class="action" tabindex="-1" [disabled]="readOnly" (mousedown)="$event.preventDefault()"
+                (click)="openFaceoffPicker()">Resume at faceoff</button>
+        <button type="button" class="action" tabindex="-1" (mousedown)="$event.preventDefault()"
+                (click)="exportTags()">Export</button>
+        <label class="action" [class.disabled]="readOnly">
+          Import
+          <input #importInput type="file" accept="application/json,.json" [disabled]="readOnly"
+                 (change)="importTags(importInput)">
+        </label>
+        <button type="button" class="action" tabindex="-1" [disabled]="readOnly" title="Start this game over"
+                (mousedown)="$event.preventDefault()" (click)="resetSession()">Reset</button>
+      </span>
+    }
+  </header>
+
+  @if (isFaceoffPickerOpen) {
+    <div class="faceoff-picker">
+      <select aria-label="Faceoff to resume at" (change)="selectFaceoff($any($event.target).value)">
+        @for (option of faceoffOptions; track option.eventId) {
+          <option [value]="option.eventId" [selected]="option.eventId === selectedFaceoffEventId">{{option.label}}</option>
+        }
+      </select>
+      <button type="button" class="action" (click)="armFaceoff()">Space drops here</button>
+      <button type="button" class="action" (click)="cancelFaceoffPicker()">Cancel</button>
+    </div>
+  }
+  @if (importMessage) {
+    <div class="import-message" role="status">{{importMessage}}</div>
+  }
+
+  @if (isLoading) {
+    <div class="columns">
+      <div class="controls">
+        <span class="skeleton-block sync-bar-placeholder"></span>
+        <span class="skeleton-block tag-pad-placeholder"></span>
+        <span class="skeleton-block cheat-sheet-placeholder"></span>
+      </div>
+    </div>
+  } @else if (hasError) {
+    <div class="page-message">The game couldn't be loaded.</div>
+  } @else if (isNotFinished) {
+    <div class="page-message">This game isn't finished. Only finished games can be tagged for now.</div>
+  } @else if (session) {
+    <div class="columns">
+      <div class="controls">
+        <app-sync-bar [view]="syncBar" [flash]="flash"></app-sync-bar>
+        <app-tag-pad [view]="tagPad" (pickSweater)="pickSweater($event)"></app-tag-pad>
+        <app-cheat-sheet [validKeys]="validKeys" [pendingEvent]="grammar.pending?.event ?? null"
+                         [isClockCheck]="grammar.clockDigits !== null" [awaitingDrop]="isAwaitingDrop"
+                         [brief]="isBriefSheet" (keyPress)="applyKey($event)" (toggleSize)="toggleSheet()">
+        </app-cheat-sheet>
+      </div>
+      <div class="feed-column">
+        <app-tag-feed [items]="feed" [readOnly]="readOnly" (deleteTag)="deleteTag($event)"></app-tag-feed>
+      </div>
+    </div>
+  }
+</div>

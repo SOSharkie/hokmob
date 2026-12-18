@@ -49,6 +49,14 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.menuUrl === '/teams' || this.menuUrl.startsWith('/teams?');
   }
 
+  /**
+   * Whether a game's tagging page is open (not its picker), which shows without the header, footer and menu, so it fits
+   * in a narrow window docked beside the stream.
+   */
+  public get isTaggingPage(): boolean {
+    return /^\/tag\/[^/?#]+/.test(this.menuUrl);
+  }
+
   /** Whether the players page is open, with or without a season. */
   public get isPlayersSelected(): boolean {
     return this.menuUrl === '/players' || this.menuUrl.startsWith('/players?');

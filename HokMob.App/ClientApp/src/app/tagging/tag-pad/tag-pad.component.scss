@@ -1,0 +1,116 @@
+@use "variables" as *;
+
+.tag-pad {
+  min-height: 28px;
+  padding: $spacing-small $spacing-large;
+  border: 1px solid $black-04;
+  border-radius: 8px;
+  background-color: $black-02;
+  color: white;
+  font-size: 14px;
+
+  &.mode-pending,
+  &.mode-clock {
+    border-color: $green-03;
+  }
+}
+
+.pending-line {
+  display: flex;
+  align-items: center;
+  gap: $spacing-medium;
+  min-height: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+
+  &.idle {
+    color: $gray-03;
+    font-size: 13px;
+  }
+}
+
+.marker {
+  color: $green-02;
+}
+
+.event {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.team {
+  padding: 0 $spacing-small;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: $gray-04;
+  font-weight: 500;
+}
+
+.missing {
+  color: $gray-02;
+}
+
+.player {
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  .name {
+    color: $gray-04;
+  }
+}
+
+.time,
+.hint {
+  margin-left: auto;
+  color: $gray-03;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-check {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-picks {
+  display: flex;
+  gap: $spacing-small;
+  margin-top: $spacing-x-small;
+}
+
+.quick-pick {
+  padding: 0 $spacing-small;
+  border: 1px solid $gray-01;
+  border-radius: 4px;
+  background: none;
+  color: $gray-04;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    color: white;
+  }
+}
+
+// Compact (the tagging page under 300px high): one line, without the quick picks
+@media only screen and (max-height: 300px) {
+  .tag-pad {
+    min-height: 0;
+    padding: 1px $spacing-large;
+  }
+
+  .pending-line {
+    min-height: 20px;
+  }
+
+  .quick-picks {
+    display: none;
+  }
+}

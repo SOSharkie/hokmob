@@ -132,6 +132,26 @@ describe('AppComponent', () => {
     expect(menu.classList).not.toContain('hidden');
   });
 
+  it('should show a game\'s tagging page without the header, footer and menu, but not the game picker', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('app-header')).not.toBeNull();
+
+    fixture.componentInstance.menuUrl = '/tag/2025020952';
+    fixture.detectChanges();
+    expect(fixture.componentInstance.isTaggingPage).toBeTrue();
+    expect(compiled.querySelector('app-header')).toBeNull();
+    expect(compiled.querySelector('app-footer')).toBeNull();
+    expect(compiled.querySelector('.mobile-menu').classList).toContain('removed');
+    expect(compiled.querySelector('.app-container').classList).toContain('tagging-page');
+
+    for (const url of ['/tag', '/tag?x=1', '/team/20', '/']) {
+      fixture.componentInstance.menuUrl = url;
+      expect(fixture.componentInstance.isTaggingPage).withContext(url).toBeFalse();
+    }
+  });
+
   it('should stop listening to the scroll direction when it is destroyed', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();

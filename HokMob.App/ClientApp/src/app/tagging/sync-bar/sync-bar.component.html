@@ -1,0 +1,24 @@
+@if (view) {
+  <div class="sync-bar" [class]="'state-' + view.state">
+    <div class="top-line">
+      <span class="score">
+        <span class="team">{{view.awayAbbrev}}</span> <span class="goals">{{view.awayScore}}</span>
+        <span class="team">{{view.homeAbbrev}}</span> <span class="goals">{{view.homeScore}}</span>
+      </span>
+      <span class="clock" aria-live="off">
+        <span class="period">{{view.periodLabel}}</span>
+        <span class="time">{{view.clock}}</span>
+      </span>
+      <span class="confidence" [class]="'confidence confidence-' + view.confidence">
+        <span class="dot"></span>{{confidenceLabel}}
+      </span>
+    </div>
+    <div class="state-line">
+      <span class="state-label">{{view.stateLabel}}</span>
+      @if (view.detail) {
+        <span class="detail"> · {{view.detail}}</span>
+      }
+    </div>
+    <div class="hint-line" [class.flash]="!!flash" aria-live="polite">{{flash || view.hint}}</div>
+  </div>
+}

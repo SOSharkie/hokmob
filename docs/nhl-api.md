@@ -56,6 +56,8 @@ syntax or the response fields, so those are written down below (its WADL is at
 | Header search | `/api/nhl-search/players` once (the player index), then `/api/nhl-search/player?q=…` only when the index can't fill the results; teams come from `NhlTeamUtils`, with no request (see [Player search](#player-search)) |
 | Players | `assets/history/{season}-{gameType}.json`, a static file generated from the stats API (see [History data](#history-data)), with no NHL API request |
 | Trends | The newest season's `assets/history/{season}-2.json`, with no NHL API request (see [Trends page](#trends-page)) |
+| Tagging (`/tag/{gameId}`, unlisted) | `gamecenter/{id}/landing`, `/play-by-play`, `/boxscore`, `/right-rail` once (`NhlGameService.getGameBundle`), for the play-by-play's plays and `rosterSpots`. Finished games only, so nothing is polled yet. The tags stay in the browser's localStorage (see [`tagging-page-plan.md`](tagging-page-plan.md)) |
+| Tag picker (`/tag`) | `score/{YYYY-MM-DD}` for today and the two days before, for their finished games |
 
 ### Loading skeletons
 

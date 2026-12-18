@@ -1,0 +1,142 @@
+@use "variables" as *;
+
+.sync-bar {
+  padding: $spacing-medium $spacing-large;
+  border-radius: 8px;
+  background-color: $black-03;
+  color: white;
+}
+
+.top-line {
+  display: flex;
+  align-items: baseline;
+  gap: $spacing-large;
+  white-space: nowrap;
+}
+
+.score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: $spacing-medium;
+  font-size: 15px;
+
+  .team {
+    color: $gray-04;
+  }
+
+  .goals {
+    margin-right: $spacing-small;
+    font-weight: 500;
+  }
+}
+
+.clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: $spacing-small;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+
+  .period {
+    color: $gray-04;
+    font-size: 15px;
+  }
+
+  .time {
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1;
+  }
+}
+
+.state-stopped .clock .time,
+.state-paused .clock .time {
+  color: $gray-03;
+}
+
+.state-unsynced .clock .time {
+  color: $gray-02;
+}
+
+.confidence {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-small;
+  font-size: 12px;
+  color: $gray-04;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: $gray-02;
+  }
+
+  &.confidence-synced .dot {
+    background-color: $green-02;
+  }
+
+  &.confidence-estimated .dot {
+    background-color: $amber-01;
+  }
+}
+
+.state-line {
+  margin-top: $spacing-small;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .state-label {
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .detail {
+    color: $gray-04;
+  }
+}
+
+.state-running .state-label {
+  color: $green-01;
+}
+
+.state-stopped .state-label,
+.state-paused .state-label {
+  color: $red-03;
+}
+
+.hint-line {
+  min-height: 16px;
+  overflow: hidden;
+  color: $gray-03;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.flash {
+    color: $amber-01;
+  }
+}
+
+// Compact (the tagging page under 300px high): the clock and the state line, and the hint only while it flashes
+@media only screen and (max-height: 300px) {
+  .sync-bar {
+    padding: 3px $spacing-large;
+  }
+
+  .clock .time {
+    font-size: 20px;
+  }
+
+  .state-line {
+    margin-top: 0;
+    font-size: 12px;
+  }
+
+  .hint-line:not(.flash) {
+    display: none;
+  }
+}

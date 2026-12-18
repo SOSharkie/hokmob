@@ -1,0 +1,120 @@
+@use "variables" as *;
+
+.cheat-sheet {
+  position: relative;
+  padding: $spacing-small $spacing-huge $spacing-small $spacing-medium;
+  border-radius: 8px;
+  background-color: $black-02;
+  font-family: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: $gray-02;
+
+  &.brief .sheet-line {
+    overflow: hidden;
+    flex-wrap: nowrap;
+  }
+}
+
+.size-toggle {
+  position: absolute;
+  top: $spacing-small;
+  right: $spacing-small;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid $gray-01;
+  border-radius: 50%;
+  background: none;
+  color: $gray-03;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: white;
+  }
+}
+
+.sheet-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  white-space: nowrap;
+}
+
+.sheet-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+
+  &.lit {
+    color: $gray-04;
+
+    .cap {
+      border-color: $gray-02;
+      color: white;
+      cursor: pointer;
+
+      &:hover {
+        background-color: $gray-01;
+      }
+    }
+  }
+
+  &.pulse .cap {
+    animation: drop-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.cap {
+  min-width: 14px;
+  padding: 0 2px;
+  border: 1px solid $black-04;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 14px;
+  text-align: center;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+@keyframes drop-pulse {
+  0%, 100% {
+    border-color: $gray-02;
+    background-color: transparent;
+  }
+  50% {
+    border-color: $green-02;
+    background-color: rgba(31, 208, 111, 0.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-item.pulse .cap {
+    animation: none;
+    border-color: $green-02;
+  }
+}
+
+// Compact (the tagging page under 300px high): the same five lines, tighter
+@media only screen and (max-height: 300px) {
+  .cheat-sheet {
+    padding: 2px 26px 2px $spacing-small;
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .sheet-line {
+    flex-wrap: nowrap;
+    column-gap: 5px;
+  }
+
+  .cap {
+    padding: 0 1px;
+    line-height: 12px;
+  }
+}

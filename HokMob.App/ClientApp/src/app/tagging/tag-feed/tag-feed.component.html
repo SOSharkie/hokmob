@@ -1,0 +1,25 @@
+<ol class="tag-feed">
+  @for (item of items; track trackItem($index, item)) {
+    <li class="feed-item" [class]="'feed-item kind-' + item.kind">
+      <span class="time">{{item.time}}</span>
+      <span class="label">{{item.label}}</span>
+      <span class="detail">{{item.detail}}</span>
+      @if (item.kind === 'tag') {
+        @if (item.confidence !== 'synced') {
+          <span class="badge" [class]="'badge confidence-' + item.confidence">{{item.confidence}}</span>
+        }
+        @for (reason of item.reasons; track reason) {
+          <span class="badge reason">{{reason}}</span>
+        }
+        @if (!readOnly) {
+          <button type="button" class="delete" tabindex="-1" aria-label="Delete the tag" title="Delete the tag"
+                  (mousedown)="$event.preventDefault()" (click)="deleteTag.emit(item.id)">✕</button>
+        }
+      } @else {
+        <span class="source">NHL</span>
+      }
+    </li>
+  } @empty {
+    <li class="empty">Tags and the NHL's events show here as the clock reaches them.</li>
+  }
+</ol>

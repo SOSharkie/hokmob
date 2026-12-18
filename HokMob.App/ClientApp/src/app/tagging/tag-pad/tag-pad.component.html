@@ -1,0 +1,41 @@
+<div class="tag-pad" [class]="'mode-' + (view?.mode ?? 'idle')">
+  @switch (view?.mode) {
+    @case ('pending') {
+      <div class="pending-line">
+        <span class="marker">▸</span>
+        <span class="event">{{view.event}}</span>
+        <span class="team" [style.color]="view.teamColor">{{view.teamAbbrev ?? 'team?'}}</span>
+        <span class="type" [class.missing]="!view.type">{{view.type ?? 'type?'}}</span>
+        <span class="player" [class.missing]="!view.sweater">
+          {{view.sweater ?? '#?'}}@if (view.playerName) {<span class="name"> {{view.playerName}}</span>}
+        </span>
+        <span class="time">{{view.time ?? '--:--'}}</span>
+      </div>
+      @if (view.quickPicks?.length) {
+        <div class="quick-picks">
+          @for (pick of view.quickPicks; track pick.sweater) {
+            <button type="button" class="quick-pick" tabindex="-1" (mousedown)="$event.preventDefault()"
+                    (click)="pickSweater.emit(pick.sweater)" [attr.title]="pick.name">#{{pick.sweater}}</button>
+          }
+        </div>
+      }
+    }
+    @case ('clock') {
+      <div class="pending-line">
+        <span class="marker">K</span>
+        <span class="event">Clock</span>
+        <span class="clock-check">{{view.clockCheck || 'type the clock'}}</span>
+        <span class="hint">⏎ when the clock shows it</span>
+      </div>
+    }
+    @default {
+      <div class="pending-line idle">
+        @if (view?.last) {
+          <span class="saved">Saved: {{view.last}}</span>
+        } @else {
+          <span class="saved">E, X, R or M at the moment it happens</span>
+        }
+      </div>
+    }
+  }
+</div>
